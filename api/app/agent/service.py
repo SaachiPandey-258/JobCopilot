@@ -503,6 +503,9 @@ async def _run_tool_loop(
     return None, settings.agent_max_steps, total_tokens, "Draft step limit reached."
 
 
+run_tool_loop = _run_tool_loop
+
+
 async def generate_agent_draft(
     db: AsyncSession,
     *,

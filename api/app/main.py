@@ -12,6 +12,7 @@ from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.core.logging import configure_logging, request_id_var
 from app.db.session import check_db_health
+from app.fit.router import router as fit_router
 from app.internships.router import router as internships_router
 from app.onboarding.router import router as onboarding_router
 from app.resumes.router import router as resumes_router
@@ -36,6 +37,7 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(agent_router)
+app.include_router(fit_router)
 app.include_router(onboarding_router)
 app.include_router(resumes_router)
 app.include_router(retrieval_router)

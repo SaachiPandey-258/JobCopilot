@@ -58,6 +58,14 @@ class Settings(BaseSettings):
     matching_embedding_weight: float = Field(default=0.4, ge=0.0, le=1.0)
     matching_embedding_model: str = Field(default="BAAI/bge-small-en-v1.5")
     retrieval_strategy: Literal["keyword", "dense", "hybrid"] = Field(default="hybrid")
+    # "Check my resume" rubric. Weights are relative; components that do not apply to a
+    # posting are dropped and the remaining weights are renormalised. See docs/FIT_RUBRIC.md.
+    fit_weight_required: float = Field(default=0.50, ge=0.0, le=1.0)
+    fit_weight_preferred: float = Field(default=0.15, ge=0.0, le=1.0)
+    fit_weight_eligibility: float = Field(default=0.15, ge=0.0, le=1.0)
+    fit_weight_evidence: float = Field(default=0.20, ge=0.0, le=1.0)
+    fit_check_per_minute: int = Field(default=30, ge=1, le=600)
+    fit_note_per_minute: int = Field(default=6, ge=1, le=60)
     tracker_statuses: list[TrackerStatus] = Field(
         default_factory=lambda: list(DEFAULT_TRACKER_STATUSES)
     )
@@ -78,6 +86,14 @@ class Settings(BaseSettings):
     def validate_matching_weights(self) -> "Settings":
         if self.matching_skill_weight + self.matching_embedding_weight <= 0:
             raise ValueError("At least one matching score weight must be positive")
+        if (
+            self.fit_weight_required
+            + self.fit_weight_preferred
+            + self.fit_weight_eligibility
+            + self.fit_weight_evidence
+            <= 0
+        ):
+            raise ValueError("At least one fit rubric weight must be positive")
         return self
 
     @field_validator("tracker_statuses")
