@@ -1,0 +1,66 @@
+# JobCopilot (Internships)
+
+A human-in-the-loop **internship** copilot: structured matching, role-specific resumes, kanban application tracking, grounded RAG fit explanations, and an evidence-verified drafting agent.
+
+> **Scope:** Internships only. No auto-applying, no emailing, no scraping of LinkedIn/Internshala/Naukri/Indeed, and no fabricated experience.
+
+## Architecture
+
+- **Web (`web/`):** Next.js (App Router) + TypeScript + Tailwind CSS
+- **API (`api/`):** FastAPI (Python 3.12) + SQLAlchemy 2.x + Alembic
+- **Database:** PostgreSQL 16 with `pgvector`
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECISIONS.md](docs/DECISIONS.md) for details.
+
+## Quick Start (Docker Compose)
+
+1. Copy the example environment file:
+   ```bash
+   cp .env.example .env
+   ```
+2. Start PostgreSQL (`pgvector`), API, and Web:
+   ```bash
+   docker compose up --build
+   ```
+3. Run database migrations (in another terminal):
+   ```bash
+   docker compose exec api alembic upgrade head
+   ```
+4. Verify services:
+   - API health: `curl http://localhost:8000/health` → `{"status":"ok"}`
+   - API readiness: `curl http://localhost:8000/health/ready` → `{"status":"ok","database":"ok"}`
+   - Web app: open `http://localhost:3000`
+
+## Local Development & Checks
+
+### API (`api/`)
+```bash
+cd api
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+ruff check .
+mypy app tests
+pytest -v
+```
+
+### Web (`web/`)
+```bash
+cd web
+npm install
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+## Documentation
+- [docs/PROGRESS.md](docs/PROGRESS.md) — Milestone checklist
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records
+- [docs/SECURITY.md](docs/SECURITY.md) — Threat model & security controls
+- [docs/PRIVACY.md](docs/PRIVACY.md) — Privacy principles & data handling
+
+## Roadmap (Deferred)
+- Gmail-based status tracking
+- A/B experiments on resume variants or ranking
+- Notifications, email verification, and password reset
