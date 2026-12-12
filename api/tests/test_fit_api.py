@@ -398,7 +398,7 @@ def test_feedback_is_per_user_and_rejects_made_up_keys(
 # ---- note -------------------------------------------------------------------------------
 
 
-def test_note_without_ai_uses_resume_lines_and_says_so_plainly(
+def test_note_with_rules_only_provider_is_shown_normally_without_an_ai_message(
     owner: tuple[TestClient, Factory, str, str],
 ) -> None:
     client, _, csrf, _ = owner
@@ -406,7 +406,7 @@ def test_note_without_ai_uses_resume_lines_and_says_so_plainly(
     assert "Built REST APIs with Python and FastAPI" in first["note"]
     assert "Backend Intern role at Example" in first["note"]
     assert first["note"].rstrip().endswith("Jordan Lee")
-    assert first["message"] is not None and "AI writing is not available" in first["message"]
+    assert first["message"] is None  # AI is simply off, so there is nothing to apologise for
     assert first["cache_hit"] is False
     second = post(client, "/fit/note", csrf, internship_id="fit-post").json()
     assert second["cache_hit"] is True

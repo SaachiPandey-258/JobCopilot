@@ -56,7 +56,8 @@ class GenerateDraftRequest(BaseModel):
 class AgentAction(BaseModel):
     """One action selected by the hand-written tool-calling loop."""
 
-    model_config = ConfigDict(extra="forbid")
+    # A real model adds keys such as "parameters"; ignore them. Claims stay strict.
+    model_config = ConfigDict(extra="ignore")
 
     action: Literal[
         "get_posting",

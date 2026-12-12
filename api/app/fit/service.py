@@ -420,7 +420,9 @@ async def run_note(
             claims=grounded,
             person_name=person_name,
         ),
-        message=AI_UNAVAILABLE if used_fallback else None,
+        message=(
+            AI_UNAVAILABLE if used_fallback and not isinstance(llm, RulesOnlyLLMClient) else None
+        ),
         cache_hit=False,
     )
     cacheable = isinstance(llm, RulesOnlyLLMClient) or not used_fallback

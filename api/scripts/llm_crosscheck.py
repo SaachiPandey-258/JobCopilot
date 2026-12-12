@@ -37,6 +37,17 @@ from app.resumes.parser import parse_resume_rules  # noqa: E402
 from app.resumes.router import build_evidence_items  # noqa: E402
 
 
+def _category(raw: str) -> str:
+    """Failure/format category only: never any resume or posting text."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return "not JSON"
+    if not isinstance(data, dict):
+        return "JSON but not an object"
+    return f"action={data.get('action')!r} keys={sorted(data)}"
+
+
 class Budget:
     def __init__(self, limit: int) -> None:
         self.limit = limit
@@ -53,14 +64,14 @@ def install_counter(budget: Budget) -> None:
     async def raw_logged(self: Any, *args: Any, **kwargs: Any) -> Any:
         raw = await original_raw(self, *args, **kwargs)
         if isinstance(raw, str):
-            budget.raw_samples.append(raw[:300])  # model JSON only: action names and claim text
+            budget.raw_samples.append(_category(raw))
         return raw
 
     llm_module.HostedOrLocalLLMClient._raw_complete = raw_logged  # type: ignore[method-assign]
     original = llm_module.HostedOrLocalLLMClient.generate_structured
 
     async def counted(self: Any, **kwargs: Any) -> Any:
-        if budget.used >= budget.limit - 2:  # a fallback chain can add up to 2 more requests
+        if budget.used >= budget.limit:
             self.last_outcome = "skipped"
             return None
         result = await original(self, **kwargs)
