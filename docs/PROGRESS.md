@@ -1,5 +1,21 @@
 # JobCopilot Milestone Progress
 
+## Remediation (2026-12-12)
+
+- [x] Verified local API environment uses Python 3.12.16 and installed API/dev dependencies with uv.
+- [x] Installed PostgreSQL 16 and pgvector locally with Homebrew, created the `jobcopilot` database, and verified `CREATE EXTENSION vector`.
+- [x] Applied migrations `0001` through `0004` successfully against local PostgreSQL.
+- [x] Fixed M1-M3 API verification failures:
+  - Prevented database-driver DEBUG logging from exposing SQL parameters containing resume text.
+  - Restricted rules-parser skill inference to explicit skill sections so prompt-injected/incidental words are not treated as skills.
+  - Repaired Alembic logging configuration (`qualname` entries).
+- [x] API verification is green: Ruff, mypy (41 source files), and pytest (22 tests passed).
+- [x] Web verification is green: ESLint, TypeScript, 4 Vitest tests, and Next.js build.
+- [x] Added root `make check` and separate `make e2e` targets; documented local uv/PostgreSQL/check usage in README.
+- [ ] Run Playwright e2e locally and push the remediation commit.
+- [ ] Confirm GitHub Actions API, web, and e2e jobs are green.
+- [ ] Re-create milestone tags only on the verified commit.
+
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
 - [x] **M2: Onboarding and preferences** — Auth hardening (first-party `/api/*` proxy, timing equalization, `email+IP` + IP throttling, `TRUSTED_PROXY_HOPS`, hashed/rotated sessions, PKCE+nonce), 370-skill vocabulary + aliases, role taxonomy, preferences API, onboarding wizard, Settings page, route guard, Playwright e2e tests.

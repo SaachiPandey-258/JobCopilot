@@ -10,6 +10,20 @@ jobs:
   api:
     name: API (ruff, mypy, pytest)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: jobcopilot
+          POSTGRES_PASSWORD: jobcopilot_dev_password
+          POSTGRES_DB: jobcopilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U jobcopilot -d jobcopilot"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: api

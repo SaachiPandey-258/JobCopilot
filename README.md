@@ -36,12 +36,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECISIONS.md](docs/DE
 ### API (`api/`)
 ```bash
 cd api
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-ruff check .
-mypy app tests
-pytest -v
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/ruff check .
+.venv/bin/mypy app tests
+.venv/bin/pytest -v
 ```
 
 ### Web (`web/`)
@@ -53,6 +52,15 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+For the same checks used in CI, run from the repository root:
+
+```bash
+make check
+```
+
+This runs API Ruff, mypy, and pytest, plus Web ESLint, TypeScript, Vitest, and Next.js build.
+Run Playwright separately with `make e2e` (and first run `npx --prefix web playwright install --with-deps chromium` if needed).
 
 ## Documentation
 - [docs/PROGRESS.md](docs/PROGRESS.md) — Milestone checklist
