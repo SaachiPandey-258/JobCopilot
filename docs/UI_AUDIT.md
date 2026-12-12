@@ -2,7 +2,7 @@
 
 13 December 2026 · `ui-redesign` · tested revision `1ce78ee`
 
-The dashboard hides navigation at phone and tablet widths. Two failed actions give no recovery guidance, and two preference screens send signed-in users to login during an outage. These are the first issues to address. No UI or API changes were made. [Uber Careers](https://jobs.uber.com/en/) is the requested visual reference for later work.
+The dashboard hides navigation at phone and tablet widths. Two failed actions give no recovery guidance, and two preference screens send signed-in users to login during an outage. These are the first issues to address. No UI or API changes were made. Large careers websites provide general layout inspiration only.
 
 ## Evidence and limits
 
@@ -80,3 +80,31 @@ Full pages except Dashboard, which uses the visible viewport to preserve clippin
 | resumes | [390](u0/resumes-390.jpg) | [768](u0/resumes-768.jpg) | [1280](u0/resumes-1280.jpg) |
 | tracker | [390](u0/tracker-390.jpg) | [768](u0/tracker-768.jpg) | [1280](u0/tracker-1280.jpg) |
 | tracker-error | [390](u0/tracker-error-390.jpg) | [768](u0/tracker-error-768.jpg) | [1280](u0/tracker-error-1280.jpg) |
+
+## U1 verification · 13 December 2026
+
+Shared shell now appears on all nine routes with a text wordmark, signed-out Log in and Sign up, authenticated profile controls, active destination links, footer and skip link. Desktop navigation collapses at 768px and below. Escape closes the innermost open panel and returns focus to its trigger. Shared focus styling covers links, buttons and form controls.
+
+The former 850px dashboard overflow was absent at 1280px, 768px and the 390px usability check. The desktop Kanban remains intact with an internal horizontal scroll region.
+
+Signup validation details are converted into readable field messages. The feed shows a distinct loading state before it can show empty results. Both have Vitest and Playwright regression coverage. Sign-out has pending, failure and retry feedback. Shared loading, error and empty components replace page-level states, including retryable preference-loading errors instead of redirects on non-401 failures.
+
+The source findings above remain the U0 record. Search, sorting, details, evidence wording and the remaining U2–U4 tasks have not been redesigned in U1.
+
+### U1 review images
+
+Full pages at a 900px initial viewport height. All content uses synthetic account data. Navbar and footer are included in each page image. The expanded tablet menu has a separate image. One phone image checks an open menu and profile without document overflow.
+
+| Page | 1280px | 768px |
+|---|---|---|
+| home | [Desktop](u1/home-1280.jpg) | [Tablet](u1/home-768.jpg) |
+| signup | [Desktop](u1/signup-1280.jpg) | [Tablet](u1/signup-768.jpg) |
+| login | [Desktop](u1/login-1280.jpg) | [Tablet](u1/login-768.jpg) |
+| onboarding | [Desktop](u1/onboarding-1280.jpg) | [Tablet](u1/onboarding-768.jpg) |
+| dashboard | [Desktop](u1/dashboard-1280.jpg) | [Tablet](u1/dashboard-768.jpg) |
+| settings | [Desktop](u1/settings-1280.jpg) | [Tablet](u1/settings-768.jpg) |
+| resumes | [Desktop](u1/resumes-1280.jpg) | [Tablet](u1/resumes-768.jpg) |
+| tracker | [Desktop](u1/tracker-1280.jpg) | [Tablet](u1/tracker-768.jpg) |
+| internships | [Desktop](u1/internships-1280.jpg) | [Tablet](u1/internships-768.jpg) |
+
+[Expanded tablet navigation](u1/navigation-768.jpg) · [390px usability check](u1/no-breakage-390.jpg)

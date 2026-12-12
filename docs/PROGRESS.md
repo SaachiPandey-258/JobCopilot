@@ -126,3 +126,16 @@
 - [x] **M7: RAG (grounded fit explanations) and evaluation** — `fastembed` + pgvector, FTS/dense/hybrid RRF retrieval, extractive cited evidence, `eval/` harness + `M7_REPORT.md`; verified on `a8da00bd1be53c3c17e4cd5b075f5c7ce54800e5`.
 - [x] **M8: The drafting agent** — Bounded tool loop, redaction, citation verification, review/edit/attach UI, synthetic evaluation, and security tests; verified on `ff9c4305f78310dab33d83c630044886bca71164` and tagged `m8-done`.
 - [ ] **M9: Hardening, deployment and pilot** — Free-tier deployment, privacy/terms, account deletion, demo mode, pilot checklist, final README + demo script.
+
+## U1 · Desktop website shell
+
+- Implemented on ui-redesign. Draft PR #1 targets main for CI and remains unmerged.
+- Original text wordmark, shared navbar and profile controls, active links, footer, skip link, unified focus ring and consistent page spacing. Menu collapses at 768px and below with Escape and focus restoration.
+- Shared Button, Input, Card, Badge, LoadingState, ErrorState with Retry and EmptyState. Used throughout the touched page controls and page states.
+- Fixed structured signup validation and initial feed empty-state flash, with Vitest and Playwright regressions.
+- Non-auth page-load failures offer retry. Sign-out shows pending state and actionable failure feedback.
+- Desktop-first decision recorded in ADR-016. Retained the desktop Kanban board.
+- Local make check passed with 108 API tests and 15 web tests, lint, typecheck and production build. Playwright is delegated to the owner's terminal as requested, with CI verification tracked on draft PR #1.
+- Captured all nine pages at 1280px and 768px, expanded tablet navigation and one 390px no-breakage image. See UI_AUDIT.md for evidence links.
+- Manual review should cover visual spacing, keyboard traversal and the horizontally scrollable Kanban. No live third-party OAuth or hosted generation was exercised. Synthetic local test accounts remain in the development database.
+- U2 has not started.
