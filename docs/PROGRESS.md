@@ -46,6 +46,7 @@
 - [x] Regenerated the blind labelling file from all 26 detector-positive postings, with full text files and hidden predictions.
 - [x] Pushed detector-positive labelling commit `d8f6f7e8356d927897b91f1aef5ce86e71d41f11`; GitHub Actions API, web, and e2e confirmed green.
 - [x] Computed owner-labelled M4 accuracy: stipend 100%, duration 100%, deadline 100%, skills micro-F1 45.0%.
+- [x] Pushed owner-labelled accuracy commit `93873bc1500085ffe309fa0e90aacec6095e6efb`; GitHub Actions API, web, and e2e confirmed green.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
