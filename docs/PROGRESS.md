@@ -41,6 +41,7 @@
 - [x] Audited all Lever boards with pagination; Fi Money/Epifi returns 0 globally and is 404 on the EU host.
 - [x] Fixed connector pagination and added pagination, different-location dedupe, and look-alike/recall regressions.
 - [x] Regenerated blind live labelling file and audit artifacts for 5 excluded recall candidates and 6 duplicate groups/8 extra rows.
+- [x] Pushed Lever pagination and live-audit commit `0671b71ebffa12d8aba24e42e60397395c2eb4b4`; GitHub Actions API, web, and e2e confirmed green.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
