@@ -29,6 +29,7 @@
 - [x] Documented that non-INR stipends are undisclosed and Ashby was intentionally excluded after official endpoint verification could not confirm a public format.
 - [x] Pushed and confirmed GitHub Actions API, Web, and e2e jobs are green.
 - [x] **M4 complete** — marked verified on commit `1520a17b5ae73cbd523b787f18b7a2c44e4b44bb`.
+- [x] Pushed M4 coverage follow-up `c3f238d`; expanded API suite, 20-row CSV, and GitHub Actions API/web/e2e confirmed green.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
