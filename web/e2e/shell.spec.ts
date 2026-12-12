@@ -30,7 +30,8 @@ test("feed keeps loading separate from empty results", async ({ page }) => {
 test("tablet menu supports keyboard, active links and Escape without overflow", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto("/signup");
-  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const menu = page.locator('button[aria-controls="primary-navigation"]');
+  await expect(menu).toHaveText("Menu");
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");
