@@ -35,7 +35,8 @@
 - [x] Verified 20 of 25 candidate company entries; Groww works through the standard Greenhouse API and the separate EU HTML host returns 404, so no EU API host was added.
 - [x] Wrote 20 verified entries to `data/seed/company_tokens.yaml`; recorded five failures in `data/seed/failed_company_tokens.yaml`.
 - [x] Live ingested 549 postings: 26 internships, 20 India/remote, 523 filtered as non-internships, and 8 duplicate canonical matches.
-- [x] Generated 20 live randomized blind postings in `eval/m4_postings_labelling_live.csv`.
+- [x] Generated all 26 detector-positive live postings in `eval/m4_postings_labelling_live.csv`, with full text under `eval/postings/` and India/remote postings first.
+- [x] Added a CI test that rejects any labelling row that is not detector-positive or lacks its full-text file/prediction-hidden defaults.
 - [x] Final API suite is green with 81 tests; Web lint/type/Vitest/build and 2 Playwright e2e tests are green.
 - [x] Pushed live M4 data commit `1192fa56d49b1c7f3cf806092f84f4009ef93322`; GitHub Actions API, web, and e2e confirmed green.
 - [x] Audited all Lever boards with pagination; Fi Money/Epifi returns 0 globally and is 404 on the EU host.

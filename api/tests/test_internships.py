@@ -21,6 +21,48 @@ from app.internships.router import _greenhouse_posting, _lever_posting
 from app.llm.client import RulesOnlyLLMClient
 
 FIXTURES = Path(__file__).parent / "fixtures"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_live_labelling_sample_contains_only_detector_positive_postings() -> None:
+    live = json.loads((REPO_ROOT / "data" / "seed" / "live_internships.json").read_text())
+    live_by_key = {
+        (row["provider"], str(row["source_id"]), row["title"], row["company"]): row
+        for row in live
+    }
+    import csv
+
+    with (REPO_ROOT / "eval" / "m4_postings_labelling_live.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 26
+    assert "posting_url" in rows[0]
+    assert "full_text_file" in rows[0]
+    for row in rows:
+        matches = [
+            posting
+            for key, posting in live_by_key.items()
+            if key[0] == row["provider"]
+            and key[2] == row["title"]
+            and key[3] == row["company"]
+        ]
+        assert matches, f"Labelling row missing live source: {row['posting_id']}"
+        assert any(posting["is_internship"] for posting in matches), (
+            f"Labelling row is not detector-positive: {row['posting_id']} "
+            f"{row['company']} {row['title']}"
+        )
+        assert row["posting_url"].startswith(("https://", "http://"))
+        text_file = REPO_ROOT / row["full_text_file"]
+        assert text_file.is_file(), f"Missing full posting text: {text_file}"
+        assert text_file.stat().st_size > 100
+        for key in (
+            "expected_stipend_inr_month",
+            "stipend_disclosed",
+            "expected_duration",
+            "expected_skills",
+            "expected_deadline",
+            "expected_remote",
+        ):
+            assert row[key] == "not stated", f"{row['posting_id']} has hidden prediction in {key}"
 
 
 def test_ssrf_allowlist_accepts_only_provider_hosts() -> None:

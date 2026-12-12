@@ -1,6 +1,6 @@
 # M4 Posting Labelling Instructions
 
-This file is a 20-row starting set for the M4 extraction evaluation. Labels should describe only facts explicitly present in the posting text; never infer missing values.
+This live file is a detector-positive set for M4 extraction evaluation. Labels should describe only facts explicitly present in the full posting text; never infer missing values.
 
 Open `m4_postings_labelling.csv` and fill these columns for each row:
 
@@ -18,9 +18,17 @@ After labelling, run the extraction harness against this file and record accurac
 
 ## Live blind sample
 
-The live sample is `eval/m4_postings_labelling_live.csv`. It contains 20 randomized real
-postings across Greenhouse and Lever. Extraction predictions are not included. Fill each
-`expected_*` field with the source posting's explicit label or `not stated`.
+The live sample is `eval/m4_postings_labelling_live.csv`. It contains all 26 postings that
+the internship detector currently flags, ordered with India/remote postings first. It is
+not a random sample of all jobs. Extraction predictions are not included.
+
+For each row:
+
+- Open `full_text_file` for the complete untruncated posting text.
+- Use `posting_url` to confirm the source if needed.
+- Fill each `expected_*` field with only the source posting's explicit label.
+- Use `not stated` whenever the value is absent or ambiguous.
+- Do not infer stipend, duration, skills, or deadline values.
 
 Regenerate the live sample after re-running ingestion with:
 

@@ -1,5 +1,5 @@
 {
-  "labelling_rows": 20,
+  "labelling_rows": 26,
   "companies_ingested": [
     "100ms",
     "CloudSEK",
@@ -22,10 +22,10 @@
     "Yugabyte",
     "Zeta"
   ],
-  "total_jobs": 549,
+  "total_jobs": 548,
   "internships_found": 26,
   "india_or_remote": 20,
-  "filtered_out": 523,
+  "filtered_out": 522,
   "duplicates": 8,
   "errors": [],
   "sample_internship_titles": [
@@ -42,14 +42,14 @@
   ],
   "sample_excluded_titles": [
     "HR Specialist - Southern Europe",
-    "Data Scientist III",
-    "Software Development Engineer III - Full Stack Development - Ads Manager Team",
-    "SDE 2 Infra",
-    "Sr.SDE - Conversations",
-    "Group Product Manager",
+    "Data Scientist III (Team- Valmo)",
+    "Software Development Engineer III (Backend) - Contacts",
+    "Security Engineer 2",
+    "Sr.SDE - Users",
+    "Head (Senior Manager) - Industrial Relations",
     "Frontend Engineer",
     "Senior Rust Software Developer (Runtime Services Team)",
-    "Systems Support Specialist I",
-    "Director, Customer Retention"
+    "Talent Management Partner",
+    "Engineering Manager - I"
   ]
 }

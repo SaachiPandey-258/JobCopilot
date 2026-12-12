@@ -1,4 +1,4 @@
-"""Live M4 ingestion, audit report, and blinded 20-row labelling generator."""
+"""Live M4 ingestion, audit report, and blinded detector-positive labelling generator."""
 
 import argparse
 import asyncio
@@ -174,25 +174,51 @@ async def live_ingest(board: Path, output: Path) -> dict[str, Any]:
 
 def generate_labelling_file(live: Path, destination: Path) -> int:
     postings = json.loads(live.read_text())
-    rng = random.Random(20261212)
-    sample = rng.sample(postings, 20) if len(postings) >= 20 else postings
+    interns = [posting for posting in postings if posting["is_internship"]]
+    interns.sort(
+        key=lambda posting: (
+            not posting["india_or_remote"],
+            str(posting["company"]).lower(),
+            str(posting["title"]).lower(),
+        )
+    )
+    if not interns:
+        raise RuntimeError("No detector-positive postings are available for labelling")
+
+    postings_dir = destination.parent / "postings"
+    postings_dir.mkdir(parents=True, exist_ok=True)
     fieldnames = (
         "posting_id", "provider", "company", "title", "location",
-        "description_excerpt", "expected_stipend_inr_month",
+        "posting_url", "full_text_file",
+        "expected_stipend_inr_month",
         "stipend_disclosed", "expected_duration", "expected_skills",
         "expected_deadline", "expected_remote",
     )
     with destination.open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fieldnames)
         writer.writeheader()
-        for index, posting in enumerate(sample, start=1):
+        for index, posting in enumerate(interns, start=1):
+            raw_id = re.sub(r"[^A-Za-z0-9_-]+", "-", str(posting["source_id"])).strip("-")
+            posting_id = f"{index:03d}-{raw_id}"
+            text_path = postings_dir / f"{posting_id}.txt"
+            text_path.write_text(
+                (
+                    f"Company: {posting['company']}\n"
+                    f"Title: {posting['title']}\n"
+                    f"Location: {posting['location']}\n"
+                    f"Posting URL: {posting['url']}\n\n"
+                    f"{posting['description']}\n"
+                ),
+                encoding="utf-8",
+            )
             writer.writerow({
-                "posting_id": f"{index:03d}",
+                "posting_id": posting_id,
                 "provider": posting["provider"],
                 "company": posting["company"],
                 "title": posting["title"],
                 "location": posting["location"],
-                "description_excerpt": posting["description"][:3000].replace("\n", " "),
+                "posting_url": posting["url"],
+                "full_text_file": str(text_path.relative_to(destination.parent.parent)),
                 "expected_stipend_inr_month": "not stated",
                 "stipend_disclosed": "not stated",
                 "expected_duration": "not stated",
@@ -200,7 +226,7 @@ def generate_labelling_file(live: Path, destination: Path) -> int:
                 "expected_deadline": "not stated",
                 "expected_remote": "not stated",
             })
-    return len(sample)
+    return len(interns)
 
 
 def generate_audit_files(live: Path, duplicate_output: Path, recall_output: Path) -> None:
