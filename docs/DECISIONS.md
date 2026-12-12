@@ -127,3 +127,15 @@ Preferences rank internships rather than excluding them. Existing skill and sema
 Keep Hide as an explicit exclusion and preserve per-user actions. Show the hidden count with a reversible Show hidden control. Browser filters are explicit and use the entire authorized list of internships, including hidden rows returned with the existing include_hidden option. The optional matches_preferences response field is additive. Existing response fields and action contracts remain intact. The standalone strict matching mode remains tested for comparison with the previous behavior.
 
 Search includes title, company and description. Role and location are exact user-selected values from the available posting set. An explicit stipend minimum requires a known amount. Empty-state diagnosis reports the largest independent exclusion count from the visible base set, with a single reset. Ties use the filter order. No hosted model or external ingestion is required for browsing.
+
+## ADR-018 · Deterministic resume check and unreviewed resumes
+
+13 December 2026. R2 adds "Check my resume" and a short note.
+
+- **Score.** A deterministic, config-weighted rubric (see [FIT_RUBRIC.md](FIT_RUBRIC.md)) gives 0 to 5 in half points. No model scores anything, so results are testable, cacheable and explainable. It is labelled an estimate, not an ATS score. The existing 0 to 100 "match" on cards is a ranking signal for ordering the feed and is not the same thing; the card shows it as a percentage and the check shows the 5-point fit. Reconciling the two is left for a later stage.
+- **Resumes.** The check reads the parsed content of any resume the user has uploaded. It does not require the old "reviewed" status, because the product no longer has a review gate. R3 will remove the gate and the role-to-resume mapping in the resume screen. Until then the check still honours the existing default mapping as a tie-break.
+- **Evidence.** Supporting lines are built from parsed experience, projects, education and summary lines, never from the skills list, and are not taken from the retrieval index. This keeps R2 independent of R3's schema change. The earlier retrieval and draft routes remain for their own tests.
+- **Note.** The note reuses the bounded tool loop, the exact-excerpt verifier and the deterministic fallback from the drafting agent. A model can only choose among retrieved resume lines. The note text around the lines is fixed, so it cannot add claims. Resume lines are redacted before any hosted call and results are cached per user by content hash. A failed or capped model run is not cached.
+- **Feedback.** "Not right?" stores a per-user, per-posting flag keyed by a hash of the requirement. It removes the row from that user's score and can be undone. It does not change the posting for anyone else.
+- **Limits.** Rate limiting is per process, in memory, like the other per-process counters. Model calls are also capped per day in the database.
+- **Alternatives considered.** An LLM-judged score (not repeatable, costs calls); embedding similarity for coverage (hides why a row is missing); reusing the retrieval index (couples R2 to R3).
