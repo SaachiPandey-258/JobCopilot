@@ -18,7 +18,7 @@ test("signup renders structured validation messages", async ({ page }) => {
 test("feed keeps loading separate from empty results", async ({ page }) => {
   let release!: () => void;
   const pending = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/api/internships?**", async r => { await pending; await r.fulfill({ json: [] }); });
+  await page.route("**/api/internships", async r => { await pending; await r.fulfill({ json: [] }); });
   await page.route("**/api/resumes", r => r.fulfill({ json: [] }));
   await page.route("**/api/tracker/cards", r => r.fulfill({ json: [] }));
   await page.goto("/internships");
@@ -57,4 +57,19 @@ test("preference outage stays on page and can be retried", async ({ page }) => {
   } }));
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("heading", { name: "Search Preferences" })).toBeVisible();
+});
+
+test("profile sign-out shows errors and supports retry with pending feedback", async ({ page }) => {
+  await page.route("**/api/me", r => r.fulfill({ json: { email: "demo@example.com", onboarding_completed: true } }));
+  let succeed = false;
+  await page.route("**/api/auth/logout", r => succeed
+    ? r.fulfill({ status: 204 })
+    : r.fulfill({ status: 503, json: { detail: "Unavailable" } }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Your account" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "couldn’t sign you out" })).toBeVisible();
+  succeed = true;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page).toHaveURL(/login$/);
 });
