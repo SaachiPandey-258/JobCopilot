@@ -1,0 +1,21 @@
+SYNTHETIC SAMPLE RESUME 3 — PRODUCT & ANALYTICS
+Rohan Mehta (Synthetic)
+rohan.synthetic@example.com
+
+OBJECTIVE
+Aspiring Product Management & Business Analyst intern with SQL and Figma experience.
+
+TOOLS
+Figma, SQL, Microsoft Excel, Tableau, Jira, Notion, A/B Testing, PRD Writing
+
+EXPERIENCE
+Product Intern, ShopEase India (Summer 2026)
+- Wrote PRDs for checkout funnel improvements and ran A/B tests with Mixpanel.
+- Designed wireframes in Figma and coordinated sprints in Jira.
+
+PROJECTS
+Campus Mess Feedback App
+- Conducted 25 user interviews and built interactive prototypes in Figma.
+
+EDUCATION
+B.Tech Information Technology (2023 - 2027)

@@ -23,9 +23,13 @@ This document tracks JobCopilot's security posture, threat model, and controls a
   - CSRF protection (`X-CSRF-Token` constant-time verified against `session.csrf_token` on state-changing routes).
   - Postgres-backed progressive throttling (`auth_throttles`) keyed on `email+IP` (`account_ip`) plus a separate per-IP (`ip`) limit, with configurable `TRUSTED_PROXY_HOPS` for `X-Forwarded-For` parsing.
   - Google OIDC via Authlib with signed short-lived state/nonce/PKCE (`S256`) cookie (`jc_oidc_state`), `email_verified` enforcement, and no silent merging with existing password accounts.
+- **M3 (Resumes & Parsing):**
+  - In-memory PDF/DOCX processing only (original binary never persisted to disk).
+  - Strict upload hardening: `.pdf`/`.docx` extension + magic-byte signature (`%PDF-`, `PK\x03\x04` + `word/document.xml`), 5 MB size cap, 10-page PDF cap, 20 MB DOCX decompressed ZIP-bomb cap, 10s parse timeout, and scanned-PDF rejection.
+  - Resume text never logged; PII (`[EMAIL]`, `[PHONE]`, `[LINK]`, `[ADDRESS]`, `[NAME]`) redacted before any external LLM call; resume text delimited in `<UNTRUSTED_RESUME_TEXT>` tags.
+  - `evidence_items` are only persisted after explicit user review.
 
-### Planned Controls (M3–M9)
-- **M3 (Uploads):** PDF/DOCX only, size cap, magic-byte validation, random server-side filenames, immediate deletion after text extraction, never served raw.
+### Planned Controls (M4–M9)
 - **M4/M6 (Ingestion & URLs):** Strict SSRF allowlist for ATS/API hosts; user-supplied URLs are never fetched server-side.
 - **M7/M8 (LLM & Agent):** Job descriptions and resumes delimited as untrusted data; PII redaction before external LLM calls; grounding verifier on agent outputs; prompt-injection test suite.
 

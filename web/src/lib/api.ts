@@ -34,6 +34,42 @@ export interface Preferences {
   updated_at?: string | null;
 }
 
+export interface ParsedResume {
+  summary: string;
+  education: string[];
+  skills: string[];
+  experience: string[];
+  projects: string[];
+  links: string[];
+}
+
+export interface EvidenceItem {
+  id: string;
+  kind: string;
+  title: string;
+  text: string;
+}
+
+export interface Resume {
+  id: string;
+  label: string;
+  parsed: ParsedResume;
+  status: string;
+  parse_method: string;
+  created_at: string;
+  evidence_items: EvidenceItem[];
+}
+
+export interface RoleMappingEntry {
+  role: string;
+  resume_id: string;
+}
+
+export interface RoleMappingResponse {
+  default_resume_id: string | null;
+  mappings: RoleMappingEntry[];
+}
+
 export interface AuthResponse {
   user: UserProfile;
   csrf_token: string;
@@ -61,7 +97,7 @@ export function getCsrfCookie(): string | null {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);
-  if (!headers.has("Content-Type") && init.body) {
+  if (!headers.has("Content-Type") && init.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
@@ -142,6 +178,48 @@ export async function savePreferences(
   payload: Omit<Preferences, "onboarding_completed" | "updated_at">,
 ): Promise<Preferences> {
   return request<Preferences>("/onboarding/preferences", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listResumes(): Promise<Resume[]> {
+  return request<Resume[]>("/resumes", { method: "GET" });
+}
+
+export async function uploadResume(file: File, label: string): Promise<Resume> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("label", label);
+  return request<Resume>("/resumes/upload", {
+    method: "POST",
+    body: form,
+  });
+}
+
+export async function reviewResume(
+  id: string,
+  payload: { label: string; parsed: ParsedResume },
+): Promise<Resume> {
+  return request<Resume>(`/resumes/${id}/review`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteResume(id: string): Promise<void> {
+  return request<void>(`/resumes/${id}`, { method: "DELETE" });
+}
+
+export async function getRoleMapping(): Promise<RoleMappingResponse> {
+  return request<RoleMappingResponse>("/resumes/role-mapping", { method: "GET" });
+}
+
+export async function updateRoleMapping(payload: {
+  default_resume_id: string;
+  mappings: RoleMappingEntry[];
+}): Promise<RoleMappingResponse> {
+  return request<RoleMappingResponse>("/resumes/role-mapping", {
     method: "PUT",
     body: JSON.stringify(payload),
   });

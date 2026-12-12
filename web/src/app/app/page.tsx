@@ -61,6 +61,12 @@ export default function AppShellPage() {
           </div>
           <div className="flex items-center gap-4">
             <Link
+              href="/resumes"
+              className="text-sm font-medium text-slate-700 hover:text-indigo-600"
+            >
+              Resumes
+            </Link>
+            <Link
               href="/settings"
               className="text-sm font-medium text-slate-700 hover:text-indigo-600"
             >

@@ -51,3 +51,13 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Decision:** Proxy browser API calls through Next.js `/api/*` rewrites (`API_INTERNAL_URL`), hash session tokens with SHA-256 at rest and rotate on login, equalize login timing with a dummy Argon2id check, key account throttling on `email+IP` alongside a separate per-IP limit with `TRUSTED_PROXY_HOPS`, and enforce PKCE (`S256`) + `nonce` on Google OIDC.
 - **Alternatives:** Direct cross-origin CORS cookies; global per-email throttling; trusting raw `X-Forwarded-For`.
 - **Why:** First-party `/api/*` rewrites avoid third-party cookie restrictions; `email+IP` throttling prevents an attacker from locking out a victim's email from another IP; hashed/rotated sessions limit DB-leak and session-fixation blast radius.
+
+## ADR-009: In-Memory Hardened Resume Parsing, Rules-First Mode, and Review-Gated Evidence
+- **Milestone:** M3
+- **Decision:** Process uploaded PDF/DOCX bytes entirely in memory (`io.BytesIO`), enforce size/page/decompressed-ZIP/timeout caps, detect scanned PDFs, run a deterministic rules parser first with optional PII-redacted `LLMClient` refinement (`LLM_PROVIDER=rules_only` by default), and require explicit user review (`PUT /resumes/{id}/review`) before creating `evidence_items`.
+- **Alternatives:** Disk-backed upload storage; sending raw unredacted resumes to hosted LLMs; auto-creating evidence items on upload.
+- **Why:** In-memory processing avoids disk cleanup/path-traversal risks; rules-first mode works at zero cost without external API keys; PII redaction protects user privacy on free-tier LLMs; review-gating prevents parser mistakes or prompt-injected text from polluting grounded evidence.
+- **Milestone:** M2 (Auth Hardening)
+- **Decision:** Proxy browser API calls through Next.js `/api/*` rewrites (`API_INTERNAL_URL`), hash session tokens with SHA-256 at rest and rotate on login, equalize login timing with a dummy Argon2id check, key account throttling on `email+IP` alongside a separate per-IP limit with `TRUSTED_PROXY_HOPS`, and enforce PKCE (`S256`) + `nonce` on Google OIDC.
+- **Alternatives:** Direct cross-origin CORS cookies; global per-email throttling; trusting raw `X-Forwarded-For`.
+- **Why:** First-party `/api/*` rewrites avoid third-party cookie restrictions; `email+IP` throttling prevents an attacker from locking out a victim's email from another IP; hashed/rotated sessions limit DB-leak and session-fixation blast radius.

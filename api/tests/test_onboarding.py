@@ -1,6 +1,6 @@
 """Tests for M2 onboarding: alias normalization, taxonomy validation, and preferences API."""
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,7 +13,7 @@ from app.onboarding.vocabulary import normalize_skill, normalize_skills
 
 
 @pytest.fixture()
-def onboarding_client() -> TestClient:
+def onboarding_client() -> Iterator[TestClient]:
     import asyncio
 
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")

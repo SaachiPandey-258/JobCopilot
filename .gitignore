@@ -32,3 +32,6 @@ web/test-results/
 # Data / local artifacts
 *.db
 *.sqlite
+*.pdf
+*.docx
+!data/seed/sample_resumes/*

@@ -1,0 +1,21 @@
+SYNTHETIC SAMPLE RESUME 1 — CHRONOLOGICAL SOFTWARE ENGINEERING
+Aarav Sharma (Synthetic)
+aarav.synthetic@example.com | +91 9876543210 | https://github.com/synthetic-aarav
+
+SUMMARY
+Final-year Computer Engineering student focused on backend APIs and distributed systems.
+
+EDUCATION
+B.Tech Computer Engineering, Example Institute of Technology (2023 - 2027)
+
+TECHNICAL SKILLS
+Python, FastAPI, PostgreSQL, Docker, TypeScript, JS, Git
+
+WORK EXPERIENCE
+Backend Intern, Acme Cloud Labs (May 2026 - Jul 2026)
+- Built REST APIs with FastAPI and SQLAlchemy serving 50k requests/day.
+- Containerized worker services with Docker and added GitHub Actions CI.
+
+PROJECTS
+URL Shortener Service
+- Implemented rate-limited link shortener using Python, Redis, and Postgres.

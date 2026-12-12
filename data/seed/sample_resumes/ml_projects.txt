@@ -1,0 +1,22 @@
+SYNTHETIC SAMPLE RESUME 2 — PROJECT-HEAVY ML & DATA
+Priya Nair (Synthetic)
+priya.synthetic@example.com | linkedin.com/in/synthetic-priya
+
+PROFILE
+AI/ML undergraduate building NLP and retrieval pipelines.
+
+ACADEMICS
+B.E. Artificial Intelligence & Data Science (2023 - 2027), CGPA 9.1/10
+
+SKILLS
+PyTorch • Scikit-learn • Pandas • NumPy • SQL • RAG • Hugging Face
+
+KEY PROJECTS
+Clinical Note Triage Classifier
+* Fine-tuned transformer models in PyTorch and evaluated F1 across 5 classes.
+Campus QA Assistant
+* Built hybrid BM25 + dense vector search using pgvector and FastAPI.
+
+INTERNSHIPS
+Data Science Intern, FinMetric Analytics (Dec 2025 - Feb 2026)
+* Automated ETL pipelines in Python and Pandas, cutting batch runtime by 40%.

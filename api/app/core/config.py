@@ -31,6 +31,19 @@ class Settings(BaseSettings):
     google_client_secret: str = Field(default="")
     google_redirect_uri: str = Field(default="http://localhost:3000/api/auth/google/callback")
 
+    llm_provider: Literal["rules_only", "ollama", "gemini", "groq"] = Field(default="rules_only")
+    ollama_base_url: str = Field(default="http://host.docker.internal:11434")
+    ollama_model: str = Field(default="llama3.2")
+    gemini_api_key: str = Field(default="")
+    groq_api_key: str = Field(default="")
+    llm_daily_user_cap: int = Field(default=30)
+    llm_daily_global_cap: int = Field(default=300)
+
+    resume_max_bytes: int = Field(default=5 * 1024 * 1024)
+    resume_max_pages: int = Field(default=10)
+    resume_max_decompressed_bytes: int = Field(default=20 * 1024 * 1024)
+    resume_parse_timeout_seconds: float = Field(default=10.0)
+
     database_url: str = Field(
         default="postgresql+asyncpg://jobcopilot:jobcopilot_dev_password@postgres:5432/jobcopilot"
     )

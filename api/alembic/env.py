@@ -9,6 +9,7 @@ from app.auth import models as auth_models  # noqa: F401
 from app.core.config import settings
 from app.db.base import Base
 from app.onboarding import models as onboarding_models  # noqa: F401
+from app.resumes import models as resume_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

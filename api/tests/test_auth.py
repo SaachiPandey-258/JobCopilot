@@ -1,6 +1,6 @@
 """Tests for M1 authentication: signup, login, sessions, CSRF, throttling, and Google OIDC."""
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -63,7 +63,7 @@ class FakeOIDCClient(OIDCClient):
 
 
 @pytest.fixture()
-def auth_client() -> tuple[TestClient, async_sessionmaker[AsyncSession]]:
+def auth_client() -> Iterator[tuple[TestClient, async_sessionmaker[AsyncSession]]]:
     """Provide a TestClient backed by an isolated in-memory SQLite async DB."""
     import asyncio
 
