@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { LoadingState, ErrorState } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -57,9 +56,7 @@ export default function SettingsPage() {
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-6 py-12">
       <div className="mb-4">
-        <Link href="/app" className="text-sm font-medium text-indigo-600 hover:underline">
-          ← Back to dashboard
-        </Link>
+
       </div>
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-bold text-slate-900">Search Preferences</h1>

@@ -23,9 +23,9 @@ test("feed keeps loading separate from empty results", async ({ page }) => {
   await page.route("**/api/tracker/cards", r => r.fulfill({ json: [] }));
   await page.goto("/internships");
   await expect(page.getByText("Finding internships…")).toBeVisible();
-  await expect(page.getByText("No internships match these filters yet.")).toHaveCount(0);
+  await expect(page.getByText("No internships are available yet. Try again later.")).toHaveCount(0);
   release();
-  await expect(page.getByText("No internships match these filters yet.")).toBeVisible();
+  await expect(page.getByText("No internships are available yet. Try again later.")).toBeVisible();
 });
 test("tablet menu supports keyboard, active links and Escape without overflow", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 900 });

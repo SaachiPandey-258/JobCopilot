@@ -1,7 +1,6 @@
 "use client";
 import { Button, Input } from "@/components/ui";
 
-import Link from "next/link";
 import { LoadingState, ErrorState, EmptyState } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -198,9 +197,7 @@ export default function ResumesPage() {
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl space-y-8 px-6 py-10">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/app" className="text-sm font-medium text-indigo-600 hover:underline">
-            ← Back to dashboard
-          </Link>
+
           <h1 className="mt-2 text-2xl font-bold text-slate-900">Resumes & Role Mapping</h1>
         </div>
       </div>

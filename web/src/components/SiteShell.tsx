@@ -44,7 +44,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         <nav id="primary-navigation" aria-label="Primary" className={open ? "primary open" : "primary"}>
           {destinations.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={close}>{label}</Link>)}
           {user ? <div className="profile">
-            <Button ref={account} aria-expanded={profile} aria-controls="profile-links" onClick={() => setProfile(!profile)}>Your account</Button>
+            <Button ref={account} aria-expanded={profile} aria-controls="profile-links" onClick={() => setProfile(!profile)} aria-label="Your account" className="avatar">{user.name?.trim().slice(0, 1).toUpperCase() || "A"}</Button>
             {profile && <div id="profile-links" className="profile-links">
               <span className="account-email">{user.email}</span>
               <Link href="/settings" aria-current={path === "/settings" ? "page" : undefined} onClick={close}>Settings</Link>

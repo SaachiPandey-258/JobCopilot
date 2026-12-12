@@ -15,6 +15,7 @@ import {
   updateInternshipAction,
 } from "@/lib/api";
 import InternshipsPage from "./page";
+import JobBrowser from "@/components/JobBrowser";
 
 vi.mock("@/lib/api", () => ({
   attachAgentDraft: vi.fn(),
@@ -63,7 +64,7 @@ describe("InternshipsPage", () => {
     expect(screen.getByText("Finding internships…")).toBeInTheDocument();
     expect(screen.queryByText("No internships match these filters yet.")).not.toBeInTheDocument();
     resolve([]);
-    await screen.findByText("No internships match these filters yet.");
+    await screen.findByText("No internships are available yet. Try again later.");
     expect(screen.queryByText("Finding internships…")).not.toBeInTheDocument();
   });
 
@@ -103,12 +104,13 @@ describe("InternshipsPage", () => {
     });
   });
 
-  it("shows match reasons and sends save actions", async () => {
+  it("shows compact matching information and sends save actions", async () => {
     render(<InternshipsPage />);
 
-    expect(await screen.findByText("Match score: 88%")).toBeInTheDocument();
-    expect(screen.getByText("Matches Python.")).toBeInTheDocument();
-    expect(screen.getByText("Location matches Bengaluru.")).toBeInTheDocument();
+    expect(await screen.findByText("88% match")).toBeInTheDocument();
+    expect(screen.queryByText("Matches Python.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Location matches Bengaluru.")).not.toBeInTheDocument();
+    expect(screen.getByText("₹25,000/month · 3 months")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
@@ -142,7 +144,8 @@ describe("InternshipsPage", () => {
     vi.mocked(createTrackerCardFromInternship).mockResolvedValue(appliedCard);
     render(<InternshipsPage />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Mark applied" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Open Software Engineering Intern/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "I applied externally" }));
 
     await waitFor(() => {
       expect(createTrackerCardFromInternship).toHaveBeenCalledWith(posting.id, "Applied");
@@ -150,14 +153,15 @@ describe("InternshipsPage", () => {
     expect(await screen.findByRole("button", { name: "In tracker: Applied" })).toBeDisabled();
   });
 
-  it("shows extractive resume evidence with source chunk citations", async () => {
+  it("shows supporting resume evidence without internal citations", async () => {
     render(<InternshipsPage />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Show resume evidence" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Open Software Engineering Intern/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check my resume" }));
 
     expect(await screen.findByText("Requirement: Python service development")).toBeInTheDocument();
     expect(screen.getByText("Built production APIs in Python.")).toBeInTheDocument();
-    expect(screen.getByText(/Citation resume-chunk-1/)).toBeInTheDocument();
+    expect(screen.queryByText(/Citation resume-chunk-1/)).not.toBeInTheDocument();
     expect(getInternshipEvidence).toHaveBeenCalledWith("internship-1", "hybrid");
   });
 
@@ -225,6 +229,7 @@ describe("InternshipsPage", () => {
     });
 
     render(<InternshipsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /Open Software Engineering Intern/ }));
     fireEvent.change(
       await screen.findByRole("combobox", { name: "Resume for Software Engineering Intern draft" }),
       { target: { value: "resume-1" } },
@@ -239,7 +244,7 @@ describe("InternshipsPage", () => {
 
     fireEvent.change(fitClaim, { target: { value: "production APIs in Python." } });
     fireEvent.click(
-      screen.getByRole("button", { name: "I reviewed this — attach to tracker" }),
+      screen.getByRole("button", { name: "Save note to tracker" }),
     );
 
     await waitFor(() => {
@@ -251,7 +256,72 @@ describe("InternshipsPage", () => {
       });
     });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Reviewed draft attached to your tracker card.",
+      "Note saved to your tracker card.",
     );
   });
+  it("filters search, role, location, stipend, remote and saved, then restores results", async () => {
+    vi.mocked(listInternships).mockResolvedValue([
+      { ...posting, saved: true, remote: true },
+      { ...posting, id: "other", title: "Product Intern", location: "Mumbai", company: "Second", stipend_inr_month: null, stipend_disclosed: false },
+    ]);
+    render(<InternshipsPage />);
+    await screen.findByText("2 internships");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Second" } });
+    expect(screen.getByText("1 internship")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Clear filters"));
+    for (const [label, value] of [["Role", "Software Engineering Intern"], ["Location", "Bengaluru"], ["Stipend", "15000"], ["Work mode", "remote"], ["Saved only", "saved"]]) {
+      fireEvent.change(screen.getByRole("combobox", { name: label }), { target: { value } });
+      expect(screen.getByText("1 internship")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("Clear filters"));
+    }
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "absent" } });
+    expect(screen.getByText(/Search excludes 2 of 2/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Relax filters"));
+    expect(screen.getByText("2 internships")).toBeInTheDocument();
+  });
+
+  it("explains hidden and preference exclusions and can show both", async () => {
+    vi.mocked(listInternships).mockResolvedValue([
+      { ...posting, matches_preferences: false },
+      { ...posting, id: "hidden", title: "Hidden role", hidden: true },
+    ]);
+    render(<InternshipsPage />);
+    await screen.findByText("1 internship");
+    fireEvent.click(screen.getByText("Only show preferred matches"));
+    expect(screen.getByText(/Preferences excludes 1 of 1/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Show them"));
+    expect(screen.getByText("1 internship")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Show hidden"));
+    expect(screen.getByText("2 internships")).toBeInTheDocument();
+  });
+
+  it("limits home matches to six and offers a resume upload and application summary", async () => {
+    vi.mocked(listInternships).mockResolvedValue(Array.from({ length: 8 }, (_, i) => ({ ...posting, id: String(i) })));
+    render(<JobBrowser home />);
+    await screen.findByText("Top matches for you");
+    expect(screen.getAllByRole("article")).toHaveLength(6);
+    expect(await screen.findByText("Upload a resume")).toHaveAttribute("href", "/resumes");
+    expect(screen.getByText("Your applications")).toBeInTheDocument();
+    expect(screen.getByText("View tracker →")).toHaveAttribute("href", "/tracker");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("sorts by date and stipend and opens details by keyboard without displaying internals", async () => {
+    vi.mocked(listInternships).mockResolvedValue([
+      posting,
+      { ...posting, id: "new", title: "New role", match_score: 1, stipend_inr_month: 90000, published_at: "2026-12-13" },
+    ]);
+    render(<InternshipsPage />);
+    await screen.findByText("2 internships");
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), { target: { value: "stipend" } });
+    expect(screen.getAllByRole("article")[0]).toHaveTextContent("New role");
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), { target: { value: "newest" } });
+    expect(screen.getAllByRole("article")[0]).toHaveTextContent("New role");
+    fireEvent.click(screen.getByRole("button", { name: /Open New role/ }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Build APIs.");
+    expect(screen.queryByText("greenhouse")).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
 });

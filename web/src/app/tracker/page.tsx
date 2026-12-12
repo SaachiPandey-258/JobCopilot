@@ -225,16 +225,14 @@ export default function TrackerPage() {
     <main id="main-content" tabIndex={-1} className="min-h-[55vh] bg-slate-50 px-5 py-8">
       <header className="mx-auto mb-6 flex max-w-[1600px] items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-indigo-600">M6 · Application tracker</p>
+          <p className="text-sm font-semibold text-indigo-600">Applications</p>
           <h1 className="text-2xl font-bold text-slate-900">Your applications</h1>
         </div>
         <div className="flex gap-4 text-sm">
           <Link href="/internships" className="font-medium text-indigo-700 hover:underline">
             Internship feed
           </Link>
-          <Link href="/app" className="font-medium text-slate-700 hover:text-indigo-600">
-            Dashboard
-          </Link>
+
         </div>
       </header>
 

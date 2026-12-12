@@ -87,6 +87,7 @@ export interface Internship {
   url: string;
   published_at: string | null;
   is_internship: boolean;
+  matches_preferences?: boolean;
   match_score: number;
   skill_overlap: number;
   embedding_similarity: number;

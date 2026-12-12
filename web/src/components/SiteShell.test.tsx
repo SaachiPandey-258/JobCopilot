@@ -24,7 +24,7 @@ it("reports sign-out failure, permits retry and waits for success", async () => 
   let finish!: () => void;
   vi.mocked(logout).mockRejectedValueOnce(new Error()).mockImplementationOnce(() => new Promise(done => { finish = done; }));
   render(<SiteShell>Content</SiteShell>);
-  fireEvent.click(await screen.findByText("Your account"));
+  fireEvent.click(await screen.findByRole("button", { name: "Your account" }));
   fireEvent.click(screen.getByText("Sign out"));
   expect(await screen.findByRole("alert")).toHaveTextContent("couldn’t sign you out");
   fireEvent.click(screen.getByText("Retry"));

@@ -151,6 +151,7 @@ test("reviews a grounded draft, attaches it, and renders it from the tracker", a
   });
 
   await page.goto("/internships");
+  await page.getByRole("button", { name: /Open Backend Intern/ }).click();
   await page.getByLabel("Resume for Backend Intern draft").selectOption("resume-agent-1");
   await page.getByRole("button", { name: "Draft fit note" }).click();
   await expect(page.getByRole("textbox", { name: "Fit claim 1 for Backend Intern" })).toHaveValue(
@@ -159,9 +160,9 @@ test("reviews a grounded draft, attaches it, and renders it from the tracker", a
   await page
     .getByRole("textbox", { name: "Fit claim 1 for Backend Intern" })
     .fill("production APIs in Python.");
-  await page.getByRole("button", { name: "I reviewed this — attach to tracker" }).click();
+  await page.getByRole("button", { name: "Save note to tracker" }).click();
   await expect(page.getByRole("status")).toHaveText(
-    "Reviewed draft attached to your tracker card.",
+    "Note saved to your tracker card.",
   );
 
   await page.goto("/tracker");
