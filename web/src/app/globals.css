@@ -244,3 +244,31 @@ body, .site, .page-content { background: #fff; color: #181818; }
 .entry-form .form-actions { display: flex; gap: 12px; align-items: center; }
 .resume-saved { font-size: 13px; color: #666; }
 @media (max-width: 860px) { .resume-layout { grid-template-columns: 1fr; } }
+
+/* R4: tracker */
+.track-page { padding: 48px; max-width: 1400px; margin: 0 auto; }
+.track-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+.track-head h1 { margin: 0; font-size: 36px; font-weight: 600; }
+.track-board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.track-col { border: 1px solid var(--line); border-radius: 8px; background: #fafafa; padding: 10px; min-height: 160px; min-width: 0; }
+.track-col h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; margin: 0 0 10px; line-height: 1.25; }
+.track-col h2 span { color: #666; font-weight: 400; }
+.track-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; cursor: grab; }
+.track-card:hover { border-color: #777; }
+.track-open { display: grid; gap: 2px; width: 100%; text-align: left; border: 0; background: none; padding: 10px; font: inherit; }
+.track-title { font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.track-meta { font-size: 12px; color: #666; overflow-wrap: anywhere; }
+.track-empty { font-size: 12px; color: #888; text-align: center; padding: 14px 0; margin: 0; }
+.drawer-form { display: grid; gap: 16px; margin-top: 20px; }
+.drawer-form label { display: grid; gap: 6px; font-size: 13px; color: #666; }
+.drawer-form select, .drawer-form textarea, .drawer-form input { font: inherit; font-size: 14px; color: #111; border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; background: #fff; }
+.drawer-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.drawer-form .primary-button { justify-self: start; min-height: 42px; }
+.drawer-note { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+.drawer-note h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #666; margin: 0 0 10px; font-weight: 600; }
+.drawer-note ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
+.add-form { display: grid; gap: 14px; margin-top: 20px; }
+.add-form label { display: grid; gap: 6px; font-size: 13px; color: #666; }
+.add-form input, .add-form select { font: inherit; font-size: 14px; color: #111; border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; background: #fff; }
+@media (max-width: 1100px) { .track-board { grid-template-columns: repeat(7, minmax(190px, 1fr)); overflow-x: auto; padding-bottom: 8px; } }
+@media (max-width: 768px) { .track-page { padding: 32px 24px; } }

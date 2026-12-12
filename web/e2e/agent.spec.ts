@@ -62,8 +62,8 @@ test("a tracker card that already holds a fit note still renders it", async ({ p
   );
 
   await page.goto("/tracker");
-  await expect(page.getByRole("region", { name: "Reviewed fit note for Backend Intern" })).toContainText(
-    "production APIs in Python.",
-  );
-  await expect(page.getByText("Source: resume-chunk-1").first()).toBeVisible();
+  await page.getByRole("button", { name: "Open Backend Intern at Example Co" }).click();
+  await expect(page.getByRole("region", { name: "Your note" })).toContainText("production APIs in Python.");
+  await expect(page.getByText("resume-chunk-1")).toHaveCount(0);
+  await expect(page.getByText(/reviewed/i)).toHaveCount(0);
 });
