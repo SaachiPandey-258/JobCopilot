@@ -43,6 +43,8 @@
 - [x] Fixed connector pagination and added pagination, different-location dedupe, and look-alike/recall regressions.
 - [x] Regenerated blind live labelling file and audit artifacts for 5 excluded recall candidates and 6 duplicate groups/8 extra rows.
 - [x] Pushed Lever pagination and live-audit commit `0671b71ebffa12d8aba24e42e60397395c2eb4b4`; GitHub Actions API, web, and e2e confirmed green.
+- [x] Regenerated the blind labelling file from all 26 detector-positive postings, with full text files and hidden predictions.
+- [x] Pushed detector-positive labelling commit `d8f6f7e8356d927897b91f1aef5ce86e71d41f11`; GitHub Actions API, web, and e2e confirmed green.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
