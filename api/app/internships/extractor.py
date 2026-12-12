@@ -88,13 +88,32 @@ def extract_stipend(description: str) -> tuple[int | None, bool]:
 
 
 def extract_duration(description: str) -> str | None:
-    match = re.search(
-        r"\b(\d{1,2}(?:\.\d)?[\s-]*(?:months?|weeks?|days?))"
-        r"(?:\s+(?:long|duration|internship))?\b",
-        description,
-        re.I,
+    patterns = (
+        r"(?:internship\s+duration|duration|commit\s+for\s+(?:at\s+least\s+)?)"
+        r"[:\s]*(\d{1,2}(?:\.\d+)?)[\s-]*(months?|weeks?|days?)",
+        r"\b(\d{1,2}(?:\.\d+)?)[\s-]*(months?|weeks?|days?)"
+        r"\s+(?:paid\s+)?(?:placement|internship|full-time internship)\b",
+        r"\bfor\s+(\d{1,2}(?:\.\d+)?)\s+(months?|weeks?|days?)\b",
+        r"\b(\d{1,2}(?:\.\d+)?)\s+(months?|weeks?|days?)\b",
     )
-    return match.group(1).strip() if match else None
+    for pattern in patterns:
+        match = re.search(pattern, description, re.I)
+        if not match:
+            continue
+        amount = match.group(1)
+        unit = match.group(2).lower()
+        try:
+            number = float(amount)
+        except ValueError:
+            continue
+        if number <= 0:
+            continue
+        unit = unit.lower()
+        unit = unit.rstrip("s") if number == 1 else (
+            unit if unit.endswith("s") else f"{unit}s"
+        )
+        return f"{amount} {unit}" if "." in amount else f"{int(number)} {unit}"
+    return None
 
 
 def extract_deadline(description: str) -> str | None:

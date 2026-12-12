@@ -1,0 +1,36 @@
+{
+  "rows": 26,
+  "matched_rows": 26,
+  "unmatched_posting_ids": [],
+  "stipend": {
+    "exact_match": 26,
+    "denominator": 26,
+    "accuracy": 1.0
+  },
+  "stipend_disclosed": {
+    "exact_match": 26,
+    "denominator": 26,
+    "accuracy": 1.0
+  },
+  "duration": {
+    "exact_match": 26,
+    "denominator": 26,
+    "accuracy": 1.0
+  },
+  "skills": {
+    "exact_row_match": 3,
+    "denominator": 26,
+    "exact_row_accuracy": 0.11538461538461539,
+    "micro_precision": 0.42857142857142855,
+    "micro_recall": 0.47368421052631576,
+    "micro_f1": 0.45,
+    "tp": 54,
+    "fp": 72,
+    "fn": 60
+  },
+  "deadline": {
+    "exact_match": 26,
+    "denominator": 26,
+    "accuracy": 1.0
+  }
+}

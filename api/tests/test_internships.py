@@ -65,6 +65,22 @@ def test_live_labelling_sample_contains_only_detector_positive_postings() -> Non
             assert row[key] == "not stated", f"{row['posting_id']} has hidden prediction in {key}"
 
 
+def test_owner_labelled_live_file_matches_26_blind_rows() -> None:
+    import csv
+
+    blind_path = REPO_ROOT / "eval" / "m4_postings_labelling_live.csv"
+    labelled_path = REPO_ROOT / "eval" / "m4_postings_labelled_live.csv"
+    with blind_path.open(newline="") as stream:
+        blind = list(csv.DictReader(stream))
+    with labelled_path.open(newline="") as stream:
+        labelled = list(csv.DictReader(stream))
+    assert len(blind) == 26
+    assert len(labelled) == 26
+    assert [row["posting_id"] for row in blind] == [
+        row["posting_id"] for row in labelled
+    ]
+
+
 def test_ssrf_allowlist_accepts_only_provider_hosts() -> None:
     assert validate_public_url(
         "https://boards-api.greenhouse.io/v1/boards/acme/jobs"
@@ -136,8 +152,9 @@ def test_stipend_requires_explicit_disclosure_and_never_guesses() -> None:
 
 def test_duration_and_deadline_extraction() -> None:
     assert extract_duration("Duration: 3 months") == "3 months"
-    assert extract_duration("A 12-week internship") == "12-week"
+    assert extract_duration("A 12-week internship") == "12 weeks"
     assert extract_duration("No fixed duration") is None
+    assert extract_duration("including 0-days") is None
     assert extract_deadline("Application deadline: 2027-01-31") == "2027-01-31"
     assert extract_deadline("Apply by 15 March 2027") == "15 March 2027"
     assert extract_deadline("Applications accepted on a rolling basis") is None
