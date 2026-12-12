@@ -1,14 +1,17 @@
 """FastAPI application entry point."""
 
+import hmac
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.account.router import router as account_router
 from app.agent.router import router as agent_router
 from app.auth.router import router as auth_router
+from app.core import metrics
 from app.core.config import settings
 from app.core.logging import configure_logging, request_id_var
 from app.db.session import check_db_health
@@ -36,6 +39,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth_router)
+app.include_router(account_router)
 app.include_router(agent_router)
 app.include_router(fit_router)
 app.include_router(onboarding_router)
@@ -56,6 +60,8 @@ async def request_id_middleware(
     try:
         response = await call_next(request)
         response.headers["X-Request-ID"] = req_id
+        route = request.scope.get("route")
+        metrics.record(request.method, getattr(route, "path", "unmatched"), response.status_code)
         logger.info("%s %s -> %s", request.method, request.url.path, response.status_code)
         return response
     finally:
@@ -73,3 +79,12 @@ async def health_ready() -> dict[str, str]:
     """Readiness endpoint verifying Postgres connectivity."""
     db_ok = await check_db_health()
     return {"status": "ok" if db_ok else "degraded", "database": "ok" if db_ok else "unreachable"}
+
+
+@app.get("/metrics")
+async def event_metrics(x_metrics_token: str | None = Header(default=None)) -> dict[str, int]:
+    """Endpoint usage counts for the owner. Off unless METRICS_TOKEN is set."""
+    expected = settings.metrics_token
+    if not expected or not x_metrics_token or not hmac.compare_digest(x_metrics_token, expected):
+        raise HTTPException(status_code=404, detail="Not found")
+    return metrics.snapshot()

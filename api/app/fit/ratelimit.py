@@ -1,4 +1,4 @@
-"""Small per-user sliding-window rate limit for the fit endpoints.
+"""Small per-user sliding-window rate limit for the fit, upload and account endpoints.
 
 The window lives in process memory, like the other per-process counters in this app. It stops
 a signed-in user from hammering the endpoints. Model calls are separately capped per day in
@@ -42,7 +42,11 @@ def limited(bucket: str) -> Callable[[Session], Awaitable[Session]]:
     """Dependency: CSRF-checked session that is also rate limited for this bucket."""
 
     async def dependency(session: Session = Depends(require_csrf)) -> Session:
-        limit = settings.fit_note_per_minute if bucket == "note" else settings.fit_check_per_minute
+        limit = {
+            "note": settings.fit_note_per_minute,
+            "upload": settings.upload_per_minute,
+            "account": settings.account_per_minute,
+        }.get(bucket, settings.fit_check_per_minute)
         _check(session.user_id, bucket, limit)
         return session
 

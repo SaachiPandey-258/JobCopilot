@@ -37,9 +37,9 @@ class Settings(BaseSettings):
     ollama_base_url: str = Field(default="http://host.docker.internal:11434")
     ollama_model: str = Field(default="llama3.2")
     llm_model: str = Field(default="")
-    gemini_model: str = Field(default="gemini-2.0-flash")
-    gemini_fallback_model: str = Field(default="gemini-2.5-flash-lite")
-    groq_model: str = Field(default="llama-3.1-8b-instant")
+    gemini_model: str = Field(default="gemini-flash-lite-latest")
+    gemini_fallback_model: str = Field(default="gemini-3.5-flash-lite")
+    groq_model: str = Field(default="openai/gpt-oss-20b")
     gemini_api_key: str = Field(default="")
     groq_api_key: str = Field(default="")
     llm_daily_user_cap: int = Field(default=30)
@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     fit_weight_eligibility: float = Field(default=0.15, ge=0.0, le=1.0)
     fit_weight_evidence: float = Field(default=0.20, ge=0.0, le=1.0)
     fit_check_per_minute: int = Field(default=30, ge=1, le=600)
+    upload_per_minute: int = Field(default=10, ge=1, le=600)
+    account_per_minute: int = Field(default=5, ge=1, le=600)
+    metrics_token: str = Field(default="")
     fit_note_per_minute: int = Field(default=6, ge=1, le=60)
     tracker_statuses: list[TrackerStatus] = Field(
         default_factory=lambda: list(DEFAULT_TRACKER_STATUSES)
@@ -98,14 +101,33 @@ class Settings(BaseSettings):
 
     @field_validator("tracker_statuses")
     @classmethod
-    def validate_tracker_statuses(
-        cls, value: list[TrackerStatus]
-    ) -> list[TrackerStatus]:
+    def validate_tracker_statuses(cls, value: list[TrackerStatus]) -> list[TrackerStatus]:
         if len(value) != len(DEFAULT_TRACKER_STATUSES) or set(value) != set(
             DEFAULT_TRACKER_STATUSES
         ):
             raise ValueError("Tracker status configuration must contain each column once")
         return value
+
+    @model_validator(mode="after")
+    def validate_production(self) -> "Settings":
+        """Refuse to start in production with development defaults."""
+        if self.api_env.lower() != "production":
+            return self
+        problems: list[str] = []
+        if self.secret_key in {"", "dev-secret-change-in-production"} or len(self.secret_key) < 32:
+            problems.append("SECRET_KEY must be a random value of at least 32 characters")
+        if not self.cookie_secure:
+            problems.append("COOKIE_SECURE must be true")
+        origins = self.cors_origin_list
+        if not origins or any(o == "*" or not o.startswith("https://") for o in origins):
+            problems.append("CORS_ORIGINS must list https:// origins only")
+        if not self.frontend_url.startswith("https://"):
+            problems.append("FRONTEND_URL must be an https:// URL")
+        if self.trusted_proxy_hops < 1:
+            problems.append("TRUSTED_PROXY_HOPS must be at least 1 behind the host's proxy")
+        if problems:
+            raise ValueError("Unsafe production settings: " + "; ".join(problems))
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.auth.dependencies import get_current_user, require_csrf
 from app.auth.models import Session, User
 from app.db.session import get_db
+from app.fit.ratelimit import limited
 from app.llm.client import LLMClient, get_llm_client
 from app.onboarding.vocabulary import normalize_skills
 from app.resumes.extractor import (
@@ -26,6 +27,7 @@ from app.resumes.schemas import (
 from app.resumes.structure import ensure_entries, sync_flat_lists
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
+upload_limit = limited("upload")
 
 # The "default resume" is stored as one marker row; there is no per-role mapping any more.
 DEFAULT_ROLE_SENTINEL = "__default__"
@@ -141,7 +143,7 @@ async def list_resumes(
 async def upload_resume(
     file: UploadFile = File(...),
     label: str = Form(default=""),
-    session: Session = Depends(require_csrf),
+    session: Session = Depends(upload_limit),
     db: AsyncSession = Depends(get_db),
     llm: LLMClient = Depends(get_llm_client),
 ) -> ResumeResponse:
