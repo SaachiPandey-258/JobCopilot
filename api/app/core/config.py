@@ -25,10 +25,11 @@ class Settings(BaseSettings):
     cookie_secure: bool = Field(default=False)
     cookie_samesite: Literal["lax", "strict", "none"] = Field(default="lax")
     session_ttl_hours: int = Field(default=168)
+    trusted_proxy_hops: int = Field(default=0)
 
     google_client_id: str = Field(default="")
     google_client_secret: str = Field(default="")
-    google_redirect_uri: str = Field(default="http://localhost:8000/auth/google/callback")
+    google_redirect_uri: str = Field(default="http://localhost:3000/api/auth/google/callback")
 
     database_url: str = Field(
         default="postgresql+asyncpg://jobcopilot:jobcopilot_dev_password@postgres:5432/jobcopilot"

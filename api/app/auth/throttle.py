@@ -1,4 +1,4 @@
-"""Postgres-backed progressive throttling per account and per IP."""
+"""Postgres-backed progressive throttling keyed on email+IP and per-IP."""
 
 import math
 from datetime import UTC, datetime, timedelta
@@ -12,6 +12,10 @@ from app.auth.security import ensure_utc
 WINDOW_SECONDS = 900  # 15-minute rolling window
 FREE_ATTEMPTS = 3
 BACKOFF_SCHEDULE_SECONDS = (5, 15, 60, 300, 900)
+
+
+def _account_ip_key(email: str, ip: str) -> str:
+    return f"{email}|{ip}"
 
 
 def compute_cooldown_seconds(failure_count: int) -> int:
@@ -29,10 +33,11 @@ async def check_throttle(
     ip: str,
     now: datetime | None = None,
 ) -> int:
-    """Return remaining cooldown seconds (>0 if throttled) across account and IP."""
+    """Return remaining cooldown seconds (>0 if throttled) across email+IP and IP."""
     current = now or datetime.now(UTC)
+    acct_ip = _account_ip_key(email, ip)
     stmt = select(AuthThrottle).where(
-        ((AuthThrottle.scope == "account") & (AuthThrottle.key == email))
+        ((AuthThrottle.scope == "account_ip") & (AuthThrottle.key == acct_ip))
         | ((AuthThrottle.scope == "ip") & (AuthThrottle.key == ip))
     )
     rows = (await db.execute(stmt)).scalars().all()
@@ -87,16 +92,21 @@ async def record_failure(
     ip: str,
     now: datetime | None = None,
 ) -> None:
-    """Record a failed login attempt for both the target account and client IP."""
+    """Record a failed login attempt for email+IP and client IP."""
     current = now or datetime.now(UTC)
-    await _record_scope_failure(db, scope="account", key=email, now=current)
+    await _record_scope_failure(
+        db, scope="account_ip", key=_account_ip_key(email, ip), now=current
+    )
     await _record_scope_failure(db, scope="ip", key=ip, now=current)
     await db.commit()
 
 
-async def clear_account_throttle(db: AsyncSession, *, email: str) -> None:
-    """Clear account-level throttle state after a successful login."""
+async def clear_account_throttle(db: AsyncSession, *, email: str, ip: str) -> None:
+    """Clear email+IP throttle state after a successful login."""
     await db.execute(
-        delete(AuthThrottle).where(AuthThrottle.scope == "account", AuthThrottle.key == email)
+        delete(AuthThrottle).where(
+            AuthThrottle.scope == "account_ip",
+            AuthThrottle.key == _account_ip_key(email, ip),
+        )
     )
     await db.commit()

@@ -11,6 +11,7 @@ from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.core.logging import configure_logging, request_id_var
 from app.db.session import check_db_health
+from app.onboarding.router import router as onboarding_router
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth_router)
+app.include_router(onboarding_router)
 
 
 @app.middleware("http")

@@ -28,6 +28,7 @@ class UserResponse(BaseModel):
     name: str
     has_password: bool
     has_google: bool
+    onboarding_completed: bool = False
     created_at: datetime
 
 

@@ -14,6 +14,8 @@ web/.next/
 web/out/
 web/coverage/
 web/next-env.d.ts
+web/playwright-report/
+web/test-results/
 *.tsbuildinfo
 .turbo/
 

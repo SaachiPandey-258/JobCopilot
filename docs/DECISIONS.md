@@ -45,3 +45,9 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Decision:** (1) If Google OIDC returns an email that already belongs to an email-and-password account (`google_sub is None`), reject the login and redirect with `account_exists_password` rather than silently linking. (2) Omit email verification and password reset in this build.
 - **Alternatives:** Auto-merging on verified Google email; integrating an SMTP/email provider.
 - **Why:** (1) Prevents pre-hijacking or unexpected credential-provider confusion; explicit linking after password sign-in is safer. (2) Sending any email is a hard non-goal in this build.
+
+## ADR-008: First-Party Proxy Rewrites, Hashed/Rotated Sessions, and Email+IP Throttling
+- **Milestone:** M2 (Auth Hardening)
+- **Decision:** Proxy browser API calls through Next.js `/api/*` rewrites (`API_INTERNAL_URL`), hash session tokens with SHA-256 at rest and rotate on login, equalize login timing with a dummy Argon2id check, key account throttling on `email+IP` alongside a separate per-IP limit with `TRUSTED_PROXY_HOPS`, and enforce PKCE (`S256`) + `nonce` on Google OIDC.
+- **Alternatives:** Direct cross-origin CORS cookies; global per-email throttling; trusting raw `X-Forwarded-For`.
+- **Why:** First-party `/api/*` rewrites avoid third-party cookie restrictions; `email+IP` throttling prevents an attacker from locking out a victim's email from another IP; hashed/rotated sessions limit DB-leak and session-fixation blast radius.

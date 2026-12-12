@@ -1,5 +1,6 @@
 """Password hashing, signed session cookies, and CSRF helpers."""
 
+import hashlib
 import hmac
 import secrets
 from datetime import UTC, datetime
@@ -16,6 +17,7 @@ CSRF_COOKIE_NAME = "jc_csrf"
 CSRF_HEADER_NAME = "X-CSRF-Token"
 
 _password_hasher = PasswordHasher()
+DUMMY_PASSWORD_HASH = _password_hasher.hash("dummy-timing-equalization-password")
 
 
 def ensure_utc(dt: datetime) -> datetime:
@@ -39,8 +41,13 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 def generate_session_id() -> str:
-    """Generate a cryptographically random 32-byte hex session ID."""
+    """Generate a cryptographically random 32-byte hex session token."""
     return secrets.token_hex(32)
+
+
+def hash_session_id(raw_session_id: str) -> str:
+    """Hash a session token with SHA-256 for storage at rest."""
+    return hashlib.sha256(raw_session_id.encode("utf-8")).hexdigest()
 
 
 def generate_csrf_token() -> str:

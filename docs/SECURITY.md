@@ -17,12 +17,12 @@ This document tracks JobCopilot's security posture, threat model, and controls a
 - **Container hygiene:** Non-root user in Dockerfiles where applicable; minimal base images.
 
 ### Implemented Controls
-- **M1 (Auth):**
-  - Argon2id password hashing (`argon2-cffi`, minimum 10 chars, max 128 chars).
-  - Server-side sessions in Postgres (`sessions` table) with HMAC-signed `HttpOnly`, `SameSite=Lax`, env-configurable `Secure` cookie (`jc_session`).
+- **M1 (Auth) & Hardening:**
+  - Argon2id password hashing (`argon2-cffi`, 10–128 chars) with equalized login error messages and dummy Argon2id verification on unknown emails.
+  - Server-side sessions in Postgres (`sessions` table): random 32-byte tokens, SHA-256 hashed at rest, rotated on every login/signup/OIDC callback, and carried in HMAC-signed `HttpOnly`, `SameSite=Lax`, env-configurable `Secure` cookies (`jc_session`) proxied through Next.js `/api/*` rewrites so cookies stay first-party.
   - CSRF protection (`X-CSRF-Token` constant-time verified against `session.csrf_token` on state-changing routes).
-  - Postgres-backed progressive throttling (`auth_throttles`) per account and per IP (3 free attempts, exponential cooldowns up to 15 min) returning `429` + `Retry-After`.
-  - Google OIDC via Authlib with signed short-lived state/nonce cookie (`jc_oidc_state`), `email_verified` enforcement, and no silent merging with existing password accounts.
+  - Postgres-backed progressive throttling (`auth_throttles`) keyed on `email+IP` (`account_ip`) plus a separate per-IP (`ip`) limit, with configurable `TRUSTED_PROXY_HOPS` for `X-Forwarded-For` parsing.
+  - Google OIDC via Authlib with signed short-lived state/nonce/PKCE (`S256`) cookie (`jc_oidc_state`), `email_verified` enforcement, and no silent merging with existing password accounts.
 
 ### Planned Controls (M3–M9)
 - **M3 (Uploads):** PDF/DOCX only, size cap, magic-byte validation, random server-side filenames, immediate deletion after text extraction, never served raw.
@@ -31,3 +31,4 @@ This document tracks JobCopilot's security posture, threat model, and controls a
 
 ## 3. Known Scope Limitations
 - **No email sending:** Email verification and password reset are intentionally out of scope for this build (documented in `DECISIONS.md` in M1).
+- **Signup email enumeration:** Because email verification is out of scope, `POST /auth/signup` returns `409 Conflict` when an email is already registered, which allows account-existence enumeration on signup. Login (`POST /auth/login`) returns identical `401 Invalid email or password` responses with equalized Argon2id timing.

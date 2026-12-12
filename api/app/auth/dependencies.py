@@ -12,6 +12,7 @@ from app.auth.security import (
     CSRF_HEADER_NAME,
     SESSION_COOKIE_NAME,
     ensure_utc,
+    hash_session_id,
     unsign_session_id,
     verify_csrf_token,
 )
@@ -30,17 +31,18 @@ async def get_current_session(
             detail="Not authenticated",
         )
 
-    session_id = unsign_session_id(raw_cookie)
-    if not session_id:
+    session_token = unsign_session_id(raw_cookie)
+    if not session_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid session",
         )
 
+    session_hash = hash_session_id(session_token)
     stmt = (
         select(Session)
         .options(selectinload(Session.user))
-        .where(Session.id == session_id)
+        .where(Session.id == session_hash)
     )
     session = (await db.execute(stmt)).scalar_one_or_none()
     if session is None or session.revoked_at is not None:

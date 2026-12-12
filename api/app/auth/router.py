@@ -1,5 +1,6 @@
 """Authentication routes: signup, login, logout, /me, and Google OIDC."""
 
+import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
 
@@ -11,19 +12,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_user, require_csrf
 from app.auth.models import Session, User
-from app.auth.oidc import OIDCClient, get_oidc_client
+from app.auth.oidc import OIDCClient, build_pkce_challenge, get_oidc_client
 from app.auth.schemas import AuthResponse, LoginRequest, SignupRequest, UserResponse
 from app.auth.security import (
+    DUMMY_PASSWORD_HASH,
+    SESSION_COOKIE_NAME,
     clear_auth_cookies,
     generate_csrf_token,
     generate_session_id,
     hash_password,
+    hash_session_id,
     set_auth_cookies,
+    unsign_session_id,
     verify_password,
 )
 from app.auth.throttle import check_throttle, clear_account_throttle, record_failure
 from app.core.config import settings
 from app.db.session import get_db
+from app.onboarding.models import UserPreferences
 
 router = APIRouter(tags=["auth"])
 
@@ -42,18 +48,45 @@ def _to_user_response(user: User) -> UserResponse:
 
 
 def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Resolve client IP, trusting X-Forwarded-For only for configured proxy hops."""
+    hops = settings.trusted_proxy_hops
+    if hops > 0:
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+            if parts:
+                idx = max(0, len(parts) - hops)
+                return parts[idx]
     if request.client:
         return request.client.host
     return "unknown"
 
 
-async def _create_session(db: AsyncSession, user: User) -> Session:
+async def _revoke_existing_session(request: Request, db: AsyncSession) -> None:
+    """Revoke any existing session carried by the request before issuing a new one."""
+    raw_cookie = request.cookies.get(SESSION_COOKIE_NAME)
+    if not raw_cookie:
+        return
+    raw_token = unsign_session_id(raw_cookie)
+    if not raw_token:
+        return
+    token_hash = hash_session_id(raw_token)
+    existing = (
+        await db.execute(select(Session).where(Session.id == token_hash))
+    ).scalar_one_or_none()
+    if existing is not None and existing.revoked_at is None:
+        existing.revoked_at = datetime.now(UTC)
+
+
+async def _create_session(
+    request: Request, db: AsyncSession, user: User
+) -> tuple[str, Session]:
+    """Rotate any prior session and create a new session hashed at rest."""
+    await _revoke_existing_session(request, db)
     now = datetime.now(UTC)
+    raw_token = generate_session_id()
     session = Session(
-        id=generate_session_id(),
+        id=hash_session_id(raw_token),
         user_id=user.id,
         csrf_token=generate_csrf_token(),
         expires_at=now + timedelta(hours=settings.session_ttl_hours),
@@ -61,7 +94,7 @@ async def _create_session(db: AsyncSession, user: User) -> Session:
     )
     db.add(session)
     await db.commit()
-    return session
+    return raw_token, session
 
 
 def _oidc_serializer() -> URLSafeTimedSerializer:
@@ -71,6 +104,7 @@ def _oidc_serializer() -> URLSafeTimedSerializer:
 @router.post("/auth/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 async def signup(
     payload: SignupRequest,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
@@ -94,8 +128,8 @@ async def signup(
     await db.commit()
     await db.refresh(user)
 
-    session = await _create_session(db, user)
-    set_auth_cookies(response, session.id, session.csrf_token)
+    raw_token, session = await _create_session(request, db, user)
+    set_auth_cookies(response, raw_token, session.csrf_token)
     return AuthResponse(user=_to_user_response(user), csrf_token=session.csrf_token)
 
 
@@ -106,7 +140,7 @@ async def login(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
-    """Authenticate with email and password, subject to progressive throttling."""
+    """Authenticate with email and password, with equalized timing and progressive throttling."""
     normalized_email = payload.email.strip().lower()
     ip = _client_ip(request)
 
@@ -121,18 +155,22 @@ async def login(
     user = (
         await db.execute(select(User).where(User.email == normalized_email))
     ).scalar_one_or_none()
-    if user is None or user.password_hash is None or not verify_password(
-        payload.password, user.password_hash
-    ):
+
+    # Always run Argon2id verification to equalize timing for unknown or passwordless accounts.
+    target_hash = (
+        user.password_hash if user is not None and user.password_hash else DUMMY_PASSWORD_HASH
+    )
+    password_ok = verify_password(payload.password, target_hash)
+    if user is None or user.password_hash is None or not password_ok:
         await record_failure(db, email=normalized_email, ip=ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
         )
 
-    await clear_account_throttle(db, email=normalized_email)
-    session = await _create_session(db, user)
-    set_auth_cookies(response, session.id, session.csrf_token)
+    await clear_account_throttle(db, email=normalized_email, ip=ip)
+    raw_token, session = await _create_session(request, db, user)
+    set_auth_cookies(response, raw_token, session.csrf_token)
     return AuthResponse(user=_to_user_response(user), csrf_token=session.csrf_token)
 
 
@@ -149,24 +187,38 @@ async def logout(
 
 
 @router.get("/me", response_model=UserResponse)
-async def me(user: User = Depends(get_current_user)) -> UserResponse:
-    """Return the authenticated user's profile."""
-    return _to_user_response(user)
+async def me(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    """Return the authenticated user's profile and onboarding status."""
+    prefs = (
+        await db.execute(select(UserPreferences).where(UserPreferences.user_id == user.id))
+    ).scalar_one_or_none()
+    resp = _to_user_response(user)
+    resp.onboarding_completed = bool(prefs and prefs.onboarding_completed)
+    return resp
 
 
 @router.get("/auth/google/login")
 async def google_login(
     oidc: OIDCClient = Depends(get_oidc_client),
 ) -> RedirectResponse:
-    """Initiate Google OIDC sign-in with a signed state cookie."""
+    """Initiate Google OIDC sign-in with signed state, nonce, and PKCE challenge."""
     state = secrets.token_urlsafe(24)
     nonce = secrets.token_urlsafe(24)
-    auth_url = oidc.get_authorization_url(state=state, nonce=nonce)
+    code_verifier = secrets.token_urlsafe(48)
+    code_challenge = build_pkce_challenge(code_verifier)
+    auth_url = oidc.get_authorization_url(
+        state=state, nonce=nonce, code_challenge=code_challenge
+    )
 
     redirect = RedirectResponse(url=auth_url, status_code=status.HTTP_302_FOUND)
     redirect.set_cookie(
         key=OIDC_STATE_COOKIE,
-        value=_oidc_serializer().dumps({"state": state, "nonce": nonce}),
+        value=_oidc_serializer().dumps(
+            {"state": state, "nonce": nonce, "code_verifier": code_verifier}
+        ),
         httponly=True,
         secure=settings.cookie_secure,
         samesite=settings.cookie_samesite,
@@ -184,7 +236,7 @@ async def google_callback(
     db: AsyncSession = Depends(get_db),
     oidc: OIDCClient = Depends(get_oidc_client),
 ) -> RedirectResponse:
-    """Handle Google OIDC callback without silently merging password accounts."""
+    """Handle Google OIDC callback with state, nonce, PKCE, and non-silent merge."""
     raw_state = request.cookies.get(OIDC_STATE_COOKIE)
     if not raw_state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing OIDC state")
@@ -196,10 +248,20 @@ async def google_callback(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired OIDC state"
         ) from exc
 
-    if not isinstance(stored, dict) or stored.get("state") != state:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC state mismatch")
+    if not isinstance(stored, dict):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid OIDC state")
 
-    info = await oidc.exchange_code(code)
+    stored_state = str(stored.get("state", ""))
+    stored_nonce = str(stored.get("nonce", ""))
+    code_verifier = str(stored.get("code_verifier", ""))
+    if not stored_state or not hmac.compare_digest(stored_state, state):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC state mismatch")
+    if not stored_nonce or not code_verifier:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incomplete OIDC state")
+
+    info = await oidc.exchange_code(
+        code, code_verifier=code_verifier, expected_nonce=stored_nonce
+    )
     if not info.email_verified:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -233,11 +295,11 @@ async def google_callback(
         await db.commit()
         await db.refresh(user)
 
-    session = await _create_session(db, user)
+    raw_token, session = await _create_session(request, db, user)
     redirect = RedirectResponse(
         url=f"{settings.frontend_url}/app",
         status_code=status.HTTP_302_FOUND,
     )
     redirect.delete_cookie(key=OIDC_STATE_COOKIE, path="/")
-    set_auth_cookies(redirect, session.id, session.csrf_token)
+    set_auth_cookies(redirect, raw_token, session.csrf_token)
     return redirect
