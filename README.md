@@ -87,6 +87,20 @@ For extraction accuracy work, label `eval/m4_postings_labelling.csv` using
 `eval/M4_LABELLING.md`. Tests use only recorded fixtures in `api/tests/fixtures/` and never
 make live HTTP calls.
 
+## M5 Personalized Matching
+
+The internship feed requires completed onboarding. It filters postings by the saved location,
+remote-work, and minimum-stipend preferences, then ranks eligible postings using preferred-skill
+overlap and local FastEmbed semantic similarity. Missing extracted skills are not a rejection
+condition; each result includes its score components and plain-language reasons.
+
+The blend is configurable in `.env` with `MATCHING_SKILL_WEIGHT` and
+`MATCHING_EMBEDDING_WEIGHT` (each from 0 to 1, with a positive total), and the model is selected
+with `MATCHING_EMBEDDING_MODEL`. FastEmbed downloads model weights on first use and performs
+inference locally. Tests inject deterministic vectors; they do not call live HTTP or download a
+model. Save, hide, and relevance feedback are stored per user; the feed has saved-only and
+include-hidden filters.
+
 ## Documentation
 - [docs/PROGRESS.md](docs/PROGRESS.md) — Milestone checklist
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records

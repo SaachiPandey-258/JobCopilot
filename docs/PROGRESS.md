@@ -48,12 +48,29 @@
 - [x] Computed owner-labelled M4 accuracy: stipend 100%, duration 100%, deadline 100%, skills micro-F1 45.0%.
 - [x] Pushed owner-labelled accuracy commit `93873bc1500085ffe309fa0e90aacec6095e6efb`; GitHub Actions API, web, and e2e confirmed green.
 
+### M4 follow-ups deferred into M5
+- [ ] Produce the per-row skill mismatch report and rerun evaluation on the fixed train/held-out split.
+- [ ] Complete and verify LLM retry/backoff, configurable model selection, and provider fallback before M7.
+- [ ] Rerun and report rules-only versus LLM accuracy once a provider returns stable, valid responses.
+
+## M5 (in progress)
+- [x] Recorded the three M4 follow-ups above; they do not block M5.
+- [x] Confirmed `AGENTS.md` is absent from both the worktree and `HEAD`; using the explicit M5 request and existing security/architecture docs.
+- [x] Inspected current internship and preference contracts; no matching, embedding, or per-user feed-action implementation exists yet.
+- [x] Implemented configurable skill/embedding scoring, stipend/location hard filters, match reasons, user-scoped save/hide/feedback persistence, and initial feed controls.
+- [x] Added migration `0007` for per-user feed actions and verified it on the local PostgreSQL database.
+- [x] Loaded and smoke-tested the configured FastEmbed model locally (384-dimensional vectors); unit tests inject deterministic vectors and do not download models or call live HTTP.
+- [x] `make check` is green: Ruff, mypy, 92 API tests, ESLint, TypeScript, 5 Vitest tests, and Web build.
+- [x] `make e2e` is green: 2 Playwright Chromium tests.
+- [x] Started the local API and Web servers; API health/database readiness and the Web page/API proxy return successfully.
+- [x] **M5 complete** — matching, feed actions, and explanations are implemented and verified; M6 has not started.
+
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
 - [x] **M2: Onboarding and preferences** — Auth hardening (first-party `/api/*` proxy, timing equalization, `email+IP` + IP throttling, `TRUSTED_PROXY_HOPS`, hashed/rotated sessions, PKCE+nonce), 370-skill vocabulary + aliases, role taxonomy, preferences API, onboarding wizard, Settings page, route guard, Playwright e2e tests.
 - [x] **M3: Resumes per role, with parsing** — In-memory hardened PDF/DOCX extractor, scanned-PDF detection, rules-first + PII-redacted LLM parser, review-gated `evidence_items`, role-to-resume mapping, synthetic sample resumes, and `/resumes` UI.
-- [ ] **M4: Internship ingestion and requirement extraction** — Free public ATS connectors, internship detector, deduplication, rules+LLM requirement extraction, CLI + list UI.
-- [ ] **M5: Matching and the internship feed** — Hard filters, soft scoring, explanations, feed UI, save/hide/feedback.
+- [x] **M4: Internship ingestion and requirement extraction** — Free public ATS connectors, internship detector, deduplication, rules+LLM requirement extraction, CLI + list UI.
+- [x] **M5: Matching and the internship feed** — Hard filters, soft scoring, explanations, feed UI, save/hide/feedback.
 - [ ] **M6: Kanban tracker** — 7-column board, dnd-kit, `application_events`, notes, follow-up dates, manual paste-text add.
 - [ ] **M7: RAG (grounded fit explanations) and evaluation** — `fastembed` + pgvector, FTS/dense/hybrid RRF retrieval, grounded fit explanations, `eval/` harness + `REPORT.md`.
 - [ ] **M8: The drafting agent** — Hand-written tool-calling loop, budgets, `agent_steps`, grounding verifier, adversarial prompt-injection tests.

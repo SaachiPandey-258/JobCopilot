@@ -71,3 +71,10 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Decision:** Proxy browser API calls through Next.js `/api/*` rewrites (`API_INTERNAL_URL`), hash session tokens with SHA-256 at rest and rotate on login, equalize login timing with a dummy Argon2id check, key account throttling on `email+IP` alongside a separate per-IP limit with `TRUSTED_PROXY_HOPS`, and enforce PKCE (`S256`) + `nonce` on Google OIDC.
 - **Alternatives:** Direct cross-origin CORS cookies; global per-email throttling; trusting raw `X-Forwarded-For`.
 - **Why:** First-party `/api/*` rewrites avoid third-party cookie restrictions; `email+IP` throttling prevents an attacker from locking out a victim's email from another IP; hashed/rotated sessions limit DB-leak and session-fixation blast radius.
+
+## ADR-011: Local Hybrid Internship Matching
+- **Milestone:** M5
+- **Decision:** Apply location, remote-work, and disclosed-stipend preferences as hard eligibility filters, then rank eligible postings using configurable preferred-skill overlap and local FastEmbed semantic similarity. Missing extracted skills never reject a posting. Return match components and reasons, and persist save/hide/relevance actions by `(user_id, internship_id)`.
+- **Alternatives:** Skill-only ranking; hosted embedding APIs; treating absent extracted skills as a failed match.
+- **Why:** Rules remain interpretable and enforce non-negotiable preferences; local embeddings avoid per-request provider charges and prevent posting/profile text from being sent to an embedding service. Configurable weights let skill extraction weakness affect ranking without becoming a hard failure.
+- **Configuration and privacy:** `MATCHING_SKILL_WEIGHT`, `MATCHING_EMBEDDING_WEIGHT`, and `MATCHING_EMBEDDING_MODEL` control the blend. The FastEmbed model weights are downloaded on first use; inference runs locally. Unit tests use recorded postings and injected deterministic vectors, with no live HTTP/model downloads.
