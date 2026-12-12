@@ -135,7 +135,9 @@
 - Fixed structured signup validation and initial feed empty-state flash, with Vitest and Playwright regressions.
 - Non-auth page-load failures offer retry. Sign-out shows pending state and actionable failure feedback.
 - Desktop-first decision recorded in ADR-016. Retained the desktop Kanban board.
-- Local make check passed with 108 API tests and 15 web tests, lint, typecheck and production build. Playwright is delegated to the owner's terminal as requested, with CI verification tracked on draft PR #1.
+- Local make check passed with 108 API tests and 16 web tests, lint, typecheck and production build. Playwright is delegated to the owner's terminal as requested, with CI verification tracked on draft PR #1.
 - Captured all nine pages at 1280px and 768px, expanded tablet navigation and one 390px no-breakage image. See UI_AUDIT.md for evidence links.
 - Manual review should cover visual spacing, keyboard traversal and the horizontally scrollable Kanban. No live third-party OAuth or hosted generation was exercised. Synthetic local test accounts remain in the development database.
 - U2 has not started.
+
+- Retry buttons explicitly avoid implicit form submission. A regression test checks that a form is submitted once per Retry click.

@@ -16,7 +16,7 @@ export function LoadingState({ label = "Loading…" }: { label?: string }) {
   return <div className="jc-state" role="status"><span className="jc-loader" aria-hidden="true" />{label}</div>;
 }
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return <div className="jc-state jc-error" role="alert"><p>{message}</p><Button onClick={onRetry}>Retry</Button></div>;
+  return <div className="jc-state jc-error" role="alert"><p>{message}</p><Button type="button" onClick={onRetry}>Retry</Button></div>;
 }
 export function EmptyState({ children }: { children: React.ReactNode }) {
   return <Card className="jc-state"><p>{children}</p></Card>;
