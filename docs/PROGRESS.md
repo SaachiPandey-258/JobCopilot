@@ -141,3 +141,4 @@
 - U2 has not started.
 
 - Retry buttons explicitly avoid implicit form submission. A regression test checks that a form is submitted once per Retry click.
+- CI passed on implementation/test revision ea8553c, including all nine Playwright tests. Run https://github.com/SaachiPandey-258/JobCopilot/actions/runs/49027158821. The first UI run caught a test locator tied to the changing Menu/Close label. The corrected test retains trigger identity and verifies keyboard open, Escape, focus return and overflow.
