@@ -101,9 +101,13 @@ def score_internships(
     if not eligible:
         return []
 
-    vectors = embedder(
-        [_profile_text(preferences), *(_posting_text(posting) for posting in eligible)]
-    )
+    if settings.matching_embedding_weight > 0:
+        vectors = embedder(
+            [_profile_text(preferences), *(_posting_text(posting) for posting in eligible)]
+        )
+    else:
+        # Memory-saving mode for small hosts: rank on skills and preferences only.
+        vectors = [[0.0] for _ in range(len(eligible) + 1)]
     if len(vectors) != len(eligible) + 1:
         raise ValueError("Embedding provider returned an unexpected vector count")
 

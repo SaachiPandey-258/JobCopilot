@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.internships.models import Internship
@@ -330,3 +331,46 @@ def test_preferences_rank_without_hiding_other_cities_or_unknown_stipends() -> N
         )
         == 0
     )
+
+
+def test_ranking_without_the_embedding_model_for_small_hosts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MATCHING_EMBEDDING_WEIGHT=0 must never load the model and still rank by skills."""
+    monkeypatch.setattr(settings, "matching_embedding_weight", 0.0)
+    monkeypatch.setattr(settings, "matching_skill_weight", 1.0)
+
+    def forbidden(texts: list[str]) -> list[list[float]]:
+        raise AssertionError("the embedding model must not be used")
+
+    prefs = UserPreferences(
+        user_id="u",
+        skills=["Python"],
+        roles=[],
+        locations=[],
+        open_to_remote=True,
+        open_to_relocate=True,
+        min_stipend_inr_month=0,
+        include_undisclosed_stipend=True,
+    )
+
+    def make(post_id: str, skills: list[str]) -> Internship:
+        return Internship(
+            id=post_id,
+            source="x",
+            source_id=post_id,
+            company="C",
+            title="Intern",
+            location="Pune",
+            description="d",
+            skills=skills,
+            requirements=[],
+            stipend_disclosed=False,
+            remote=False,
+            url="u",
+            is_internship=True,
+            dedupe_hash=post_id * 64,
+        )
+
+    ranked = score_internships([make("a", ["Go"]), make("b", ["Python"])], prefs, forbidden)
+    assert [m.internship.id for m in ranked] == ["b", "a"]

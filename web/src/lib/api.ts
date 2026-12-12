@@ -357,6 +357,14 @@ export async function logout(): Promise<void> {
   return request<void>("/auth/logout", { method: "POST" });
 }
 
+export async function exportMyData(): Promise<unknown> {
+  return request<unknown>("/account/export", { method: "GET" });
+}
+
+export async function deleteMyAccount(): Promise<void> {
+  return request<void>("/account", { method: "DELETE", body: JSON.stringify({ confirm: "DELETE" }) });
+}
+
 export async function getMe(): Promise<UserProfile> {
   return request<UserProfile>("/me", { method: "GET" });
 }

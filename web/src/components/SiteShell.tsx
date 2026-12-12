@@ -60,6 +60,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <Link href={user ? "/app" : "/"} className="wordmark">Job<span>Copilot</span></Link>
       <p>Find your next step. Make it yours.</p>
       <Badge>Internships · You decide and apply</Badge>
+      <Link href="/privacy">Privacy</Link>
     </footer>
   </div>;
 }

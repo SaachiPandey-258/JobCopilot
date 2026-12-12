@@ -2,10 +2,14 @@
 
 import { LoadingState, ErrorState } from "@/components/ui";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Button, Input } from "@/components/ui";
 import { PreferencesForm } from "@/components/PreferencesForm";
 import {
   ApiError,
+  deleteMyAccount,
+  exportMyData,
   getMe,
   getOnboardingMetadata,
   getPreferences,
@@ -23,6 +27,34 @@ export default function SettingsPage() {
   const [initial, setInitial] = useState<Preferences | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [dataMessage, setDataMessage] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+
+  async function downloadData() {
+    setDataMessage("");
+    try {
+      const data = await exportMyData();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "jobcopilot-my-data.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setDataMessage("We couldn’t prepare your data. Please try again.");
+    }
+  }
+
+  async function deleteAccount() {
+    setDataMessage("");
+    try {
+      await deleteMyAccount();
+      window.location.assign("/");
+    } catch {
+      setDataMessage("We couldn’t delete your account. Please try again.");
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -86,6 +118,24 @@ export default function SettingsPage() {
           />
         </div>
       </div>
+
+      <section aria-label="Your data" className="data-section">
+        <h2>Your data</h2>
+        <p>Download everything we keep about you, or delete your account. See our <Link href="/privacy">privacy note</Link>.</p>
+        <div className="data-actions">
+          <Button type="button" onClick={() => void downloadData()}>Download my data</Button>
+          {!confirming && <Button type="button" onClick={() => setConfirming(true)}>Delete my account</Button>}
+        </div>
+        {confirming && <div className="data-confirm">
+          <label htmlFor="confirm-delete">This cannot be undone. Type DELETE to confirm.</label>
+          <Input id="confirm-delete" value={confirmText} onChange={event => setConfirmText(event.target.value)} autoComplete="off" />
+          <div className="data-actions">
+            <Button type="button" disabled={confirmText !== "DELETE"} onClick={() => void deleteAccount()}>Delete everything</Button>
+            <button type="button" className="text-button" onClick={() => { setConfirming(false); setConfirmText(""); }}>Cancel</button>
+          </div>
+        </div>}
+        {dataMessage && <p role="alert">{dataMessage}</p>}
+      </section>
     </main>
   );
 }
