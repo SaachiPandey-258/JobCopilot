@@ -1,0 +1,82 @@
+# JobCopilot UI audit · U0
+
+13 December 2026 · `ui-redesign` · tested revision `1ce78ee`
+
+The dashboard hides navigation at phone and tablet widths. Two failed actions give no recovery guidance, and two preference screens send signed-in users to login during an outage. These are the first issues to address. No UI or API changes were made. [Uber Careers](https://jobs.uber.com/en/) is the requested visual reference for later work.
+
+## Evidence and limits
+
+- Ran the existing local Next.js app and confirmed database readiness. Used a new synthetic account, real stored postings and a synthetic DOCX. A temporary loopback proxy and a second API instance using the same local database with `LLM_PROVIDER=rules_only` allowed repeatable HTTP 503 tests and fallback drafting. No external application was submitted.
+- Local `make check` passed including 108 API and 10 web tests and the production build. The build disrupted the dev server on port 3000. After restoring it, `make e2e` reached all four tests but macOS denied Chromium's Mach port registration before test bodies ran. [Actions on this exact base revision](https://github.com/SaachiPandey-258/JobCopilot/actions/runs/49021698499) passed the Playwright step. Local E2E remains unverified.
+- The following observations replace the 30 hypotheses from the supplied source review. Measurements use CSS pixels in the in-app browser. Keyboard checks were selective. No formal accessibility conformance assessment, live Google authentication, hosted generation, external job submission or drag-and-drop test was performed.
+
+## Shared layout and dashboard · U1
+
+| Finding | Browser result and follow-up |
+|---|---|
+| Navigation | Only the dashboard exposes all four destinations. Settings and resumes have a back link, while feed and tracker link to each other and Dashboard. Keep primary navigation available across signed-in routes. |
+| Mobile navigation | With the test email, the dashboard document measures 850px at both 390 and 768. At 390 the tracker link is cut off and Settings and Sign out are offscreen. No menu toggle. Test long addresses at both widths. |
+| Skip link | No skip link on any of the nine routes. Add a keyboard destination for main content. |
+| Footer | No shared footer. A design choice to revisit, with no demonstrated task failure. |
+| Pending and error patterns | Resumes shows “Loading resumes...” while the feed initially reports no results. Distinguish loading, failure and successful empty responses. |
+| Dashboard header | The Internships badge appears alongside an Internships link even on Dashboard. No current-page marker or profile menu. |
+| Sign out | A 503 left the dashboard and active button in place without an app error or retry guidance. Success redirected to login. No persistent busy state observed. |
+| Keyboard and focus | Empty signup focused Full name, Tab reached Password on login, Enter submitted login and activated tracker reorder. Focus treatments vary. No general keyboard failure established. Check rings, contrast and focus restoration in U1/U4. |
+
+## Entry and preferences · U4
+
+| Finding | Browser result and follow-up |
+|---|---|
+| Landing hero | Get started opened signup. Sign in is present. No search field or three-step explainer. |
+| Google sign-in | Both screens link to the same endpoint. With Google disabled, clicking through returned raw JSON saying Google sign-in is not configured (503). Explain availability before navigation. |
+| Auth forms | Signup with an example.com address reached onboarding. Invalid login showed “Invalid email or password” and a valid retry succeeded. **New defect** — signup with an example.test address displayed `[object Object]`. Transform structured validation details into field messages. |
+| Initial load errors | Returning 503 for onboarding metadata redirected both settings and onboarding to login. The existing session still opened tracker. Reserve login redirects for authentication failures. |
+| Preference controls | Empty submission requested a skill. Searching py, choosing Python, Backend and Mumbai and saving populated Dashboard. Removing Mumbai and enabling relocation persisted. Both screens share a similar long form and fit 390px. Density is a design concern. |
+
+## Internship feed · U2 and U3
+
+| Finding | Browser result and follow-up |
+|---|---|
+| Search | No keyword, title or company search on a populated feed. |
+| Filters | Saved only and Include hidden are the job filters. Saved only narrowed results to the saved role. Hide and Unhide were reachable. Location, role, stipend and remote preferences live elsewhere. |
+| Sort, count and paging | No sort, result total or pagination control observed. The populated page reached 17,980px tall at 390px. |
+| Details | View posting points outside the app. No internal full-description view. Keep external navigation explicit. |
+| Dates and work mode | Cards showed location and stipend information without dedicated publication, deadline, duration or remote fields. The sample cannot establish which values were populated upstream. |
+| First load | “No internships match these filters yet” appeared before Backend Interns and other results loaded. Reproduce with a delayed successful request. |
+| Retrieval selector | Hybrid, Keyword and Dense lack plain-language explanations. Keyword retrieval worked. |
+| Evidence | Raw posting citations, scores and source identifiers are visible. **Correction** — unsupported requirements already say “No supporting resume evidence found.” Improve scanning and source readability. |
+| Resume selection | Evidence could be requested with the draft selector still on “Choose reviewed resume”. The client omits resume ID. [API selection](../api/app/retrieval/selection.py) uses the reviewed default then newest reviewed resume. Tested one mapped resume. Multiple-resume divergence remains a risk. |
+| Draft review | Draft disabled before review. After choosing Backend demo, editing a grounded excerpt and attaching it, the edited text persisted in tracker. Review is explicit already. Citation IDs remain difficult to interpret. |
+| Fallback | Rules-only generation displayed “extractive fallback” and “LLM provider is disabled”. Explain that the text came from reviewed resume excerpts. |
+| Mark applied | Immediately updated the tracker. After login the Applied column contained both test roles. A warning already explains that nothing is submitted. Label the action as recording an external application. |
+
+## Resumes and tracker · U4
+
+| Finding | Browser result and follow-up |
+|---|---|
+| Delete | No confirmation. A simulated DELETE failure kept the resume and the previous mapping success notice without an app error. Clear stale success and provide recovery. |
+| Upload | The heading specifies PDF or DOCX, but the picker had no accept restriction. A TXT file reached Parsing before the server rejected it clearly. DOCX parsed successfully. |
+| Review | Label, summary, skills and multiline sections appeared in one editor. Saving produced three evidence items and default mapping saved. No page overflow at tested widths. Density is subjective. |
+| Board responsiveness | At 390px the seven columns occupy 1,892px inside a 350px scroll region. The document itself fits. Keyboard reorder worked. Preserve that option in a compact layout. |
+| Manual entry and movement | Filled title, company, location, deadline, URL and notes. Added to Saved, used Enter on Move up, then forced a move failure. The card stayed in Saved with an alert. Retrying Applied persisted after refresh. Status choices are limited per card. |
+| Load failure and empty state | **Correction** — a failed cards request left an alert and board region without the seven columns or summary. No retry control. This differs from the loaded board with empty columns. A wholly empty successful board was not compared. |
+
+## Screenshots
+
+Full pages except Dashboard, which uses the visible viewport to preserve clipping. Height was 900px before full-page expansion. Error images use synthetic inputs or injected failures.
+
+| Screen | 390px | 768px | 1280px |
+|---|---|---|---|
+| home | [390](u0/home-390.jpg) | [768](u0/home-768.jpg) | [1280](u0/home-1280.jpg) |
+| signup | [390](u0/signup-390.jpg) | [768](u0/signup-768.jpg) | [1280](u0/signup-1280.jpg) |
+| signup-error | [390](u0/signup-error-390.jpg) | [768](u0/signup-error-768.jpg) | [1280](u0/signup-error-1280.jpg) |
+| login | [390](u0/login-390.jpg) | [768](u0/login-768.jpg) | [1280](u0/login-1280.jpg) |
+| onboarding | [390](u0/onboarding-390.jpg) | [768](u0/onboarding-768.jpg) | [1280](u0/onboarding-1280.jpg) |
+| dashboard | [390](u0/dashboard-390.jpg) | [768](u0/dashboard-768.jpg) | [1280](u0/dashboard-1280.jpg) |
+| settings | [390](u0/settings-390.jpg) | [768](u0/settings-768.jpg) | [1280](u0/settings-1280.jpg) |
+| internships | [390](u0/internships-390.jpg) | [768](u0/internships-768.jpg) | [1280](u0/internships-1280.jpg) |
+| evidence | [390](u0/evidence-390.jpg) | [768](u0/evidence-768.jpg) | [1280](u0/evidence-1280.jpg) |
+| resumes-empty | [390](u0/resumes-empty-390.jpg) | [768](u0/resumes-empty-768.jpg) | [1280](u0/resumes-empty-1280.jpg) |
+| resumes | [390](u0/resumes-390.jpg) | [768](u0/resumes-768.jpg) | [1280](u0/resumes-1280.jpg) |
+| tracker | [390](u0/tracker-390.jpg) | [768](u0/tracker-768.jpg) | [1280](u0/tracker-1280.jpg) |
+| tracker-error | [390](u0/tracker-error-390.jpg) | [768](u0/tracker-error-768.jpg) | [1280](u0/tracker-error-1280.jpg) |
