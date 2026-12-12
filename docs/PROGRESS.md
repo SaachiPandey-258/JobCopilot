@@ -167,3 +167,26 @@
 - The old review-gated draft screen no longer exists in the UI. Its two Vitest tests and its Playwright flow described that removed screen, so they were replaced by the tests above. The Playwright file keeps the assertion that a tracker card holding a saved note still renders it. The old `/agent/drafts/*` and `/retrieval/evidence` API routes and their tests are untouched and no longer used by the UI.
 - Screenshots (1280px and 768px): [detail](r2/detail-1280.jpg), [check](r2/check-1280.jpg), [more rows and suggestions](r2/check-more-1280.jpg), [note](r2/note-1280.jpg), and the same four at [768px](r2/detail-768.jpg), [768](r2/check-768.jpg), [768](r2/check-more-768.jpg), [768](r2/note-768.jpg). Captured against a real local API and the ingested postings with a synthetic account and the synthetic sample resume.
 - Not verified: a hosted model call (none was made; the note's AI path is covered with a scripted model only), a real clipboard on Safari or Firefox, a full keyboard-only pass through the new panel (it reuses the existing focus trap), and the live GitHub CI result for the final commit (recorded below when known).
+
+## Autonomous run (feed, R3, R4, LLM check, deploy): status for a take-over agent
+
+Working style for this run: no screenshots, short reports, one full test run per stage.
+
+### 1 · Feed count — done
+- Funnel (local database, after this run): 944 postings from 21 company boards; 40 detected as internships; 30 located in India, 3 more remote-only (not India-specific), 7 abroad. For a Product Management + Mumbai + ₹15,000 user: 8 internships have "product" in the title, 2 are in Mumbai (HR and sales, not product), none match all three. No posting states a stipend, so the minimum cannot exclude anything unless the user picks the Stipend filter on the feed.
+- Nothing hard-excludes by preference in the API (preferences scale the rank by 0.8 to 1.0) and the web filter "Preferred only" is off by default. The real limit is supply: Greenhouse and Lever boards for Indian companies carry few internships.
+- Detector: now also accepts "graduate programme/program/scheme", "summer associate", "working student"; rejects "graduate programme manager/lead/coordinator". Tests added. The live labelled set still scores the same on title/duration/deadline; skills F1 is 0.52 (it was recorded as 0.45 before; the earlier file was stale).
+- Boards: about 230 candidate tokens were checked against the public APIs; 43 + 7 worked but only Paytm (9 India internships) and Rubrik (2) add India internships, so only those two were added. Pinterest, Agoda, Dropbox and others work but their internships are outside India.
+- Owner-side keys that would add the most: Adzuna (India endpoint) and Jooble. Both need free API keys the owner must create; none were added.
+
+### R3 · Resumes — done (migration 0012)
+- A resume is used the moment it is parsed. Status is always "ready". The review gate and the "Reviewed" wording are gone from API and UI; old `PUT /resumes/{id}/review` still works and behaves like `PUT /resumes/{id}`.
+- Cards: `parsed.entries` holds one card per experience, project, education and certification (title, dates, bullets). The flat lists remain for older readers. Old resumes get cards on read and in the migration.
+- Evidence: one resume bullet is one evidence item (one chunk). A skills item remains as one line.
+- Role-to-resume mapping removed (`/resumes/role-mapping`, resolver). One Default resume: first upload becomes the default; "Make default"; deleting the default promotes the newest.
+- Migration 0012 run on the local database with a backup taken first (upgrade, downgrade, upgrade all fine).
+- Tests: parser/cards/evidence/default/ownership/CSRF/old-resume (API), 5 Vitest, 1 Playwright. Two old tests (review-before-evidence and the role resolver) were replaced because the behaviour they described was removed on purpose.
+
+### R4 · Tracker — done
+- Compact cards (title, company, location, deadline), click opens a side drawer (status select, notes, resume used, dates, open posting, saved note as plain text). Drag and drop plus the status select. "+ Add" form (title, company, location, optional link, status). Seven columns fit inside 1280px (checked in Playwright). The summary tiles and funnel were removed (counts stay in column headings). No "M6" string exists in the UI.
+- Old Vitest/Playwright tracker tests were updated to the new controls (same behaviours: notes rendered as text, status move, rollback on failure, move survives reload); new tests for drag, "+ Add", no stats.

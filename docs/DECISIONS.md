@@ -139,3 +139,13 @@ Search includes title, company and description. Role and location are exact user
 - **Feedback.** "Not right?" stores a per-user, per-posting flag keyed by a hash of the requirement. It removes the row from that user's score and can be undone. It does not change the posting for anyone else.
 - **Limits.** Rate limiting is per process, in memory, like the other per-process counters. Model calls are also capped per day in the database.
 - **Alternatives considered.** An LLM-judged score (not repeatable, costs calls); embedding similarity for coverage (hides why a row is missing); reusing the retrieval index (couples R2 to R3).
+
+## ADR-019 · Resumes are used immediately; cards and one default
+
+Decision: no review step. Upload parses the file, stores one card per entry and one evidence item per bullet, and makes the first resume the default. The cards are the source of truth and the old flat lists are derived from them so older code keeps working. Role-to-resume mapping is dropped; "Check my resume" picks the best resume itself.
+Why: the review gate added a click without adding safety (the grounding verifier already checks every claim), and per-role mapping was a setting almost nobody needs.
+Trade-off: a parse mistake is used until the user fixes it; editing stays one click away on the card.
+
+## ADR-020 · Tracker is a board plus a drawer
+
+Decision: cards show only what is needed to recognise them; everything editable moves to a side drawer. Duplicate stats were removed because the column headings already carry the counts.
