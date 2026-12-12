@@ -213,3 +213,34 @@ body, .site, .page-content { background: #fff; color: #181818; }
 .fit-note-message { color: #444; margin: 0 0 10px; }
 @media (max-width: 480px) { .fit-rows li { grid-template-columns: 1fr; gap: 4px; } .job-detail { padding: 20px; } }
 .fit-more { display: block; margin-top: 10px; font-size: 13px; }
+
+/* R3: resumes */
+.resume-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; align-items: start; }
+.resume-list { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.resume-list button.resume-pick { width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 7px; background: #fff; padding: 12px 14px; font: inherit; }
+.resume-list button.resume-pick[aria-current="true"] { border-color: #111; }
+.resume-pick small { display: block; color: #666; margin-top: 2px; }
+.resume-upload { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 0 0 8px; }
+.resume-note { color: #666; font-size: 13px; margin: 6px 0 24px; }
+.resume-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
+.resume-head h2 { margin: 0; font-size: 22px; }
+.resume-head .resume-actions { display: flex; gap: 14px; align-items: center; font-size: 14px; }
+.resume-section { margin: 28px 0 0; }
+.resume-section h3 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #666; margin: 0 0 10px; font-weight: 600; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px; background: #fff; color: #111; }
+.chip button { border: 0; background: none; padding: 0 6px; font-size: 16px; line-height: 1; color: #666; }
+.chip-add { border: 1px dashed var(--line); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 14px; width: 150px; background: #fff; }
+.entry-card { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin: 0 0 10px; background: #fff; }
+.entry-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.entry-title { font-weight: 600; margin: 0; }
+.entry-dates { color: #666; font-size: 13px; white-space: nowrap; }
+.entry-card ul { margin: 8px 0 0; padding-left: 18px; color: #333; font-size: 14px; line-height: 1.6; }
+.entry-actions { display: flex; gap: 14px; font-size: 13px; margin-top: 10px; color: #666; }
+.entry-form { display: grid; gap: 10px; }
+.entry-form label { display: grid; gap: 4px; font-size: 13px; color: #666; }
+.entry-form input, .entry-form textarea { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; color: #111; }
+.entry-form textarea { min-height: 96px; }
+.entry-form .form-actions { display: flex; gap: 12px; align-items: center; }
+.resume-saved { font-size: 13px; color: #666; }
+@media (max-width: 860px) { .resume-layout { grid-template-columns: 1fr; } }

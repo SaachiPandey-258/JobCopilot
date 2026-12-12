@@ -34,6 +34,15 @@ export interface Preferences {
   updated_at?: string | null;
 }
 
+export type EntryKind = "experience" | "project" | "education" | "certification";
+
+export interface ResumeEntry {
+  kind: EntryKind;
+  title: string;
+  dates: string;
+  bullets: string[];
+}
+
 export interface ParsedResume {
   summary: string;
   education: string[];
@@ -41,6 +50,8 @@ export interface ParsedResume {
   experience: string[];
   projects: string[];
   links: string[];
+  certifications?: string[];
+  entries?: ResumeEntry[];
 }
 
 export interface EvidenceItem {
@@ -55,19 +66,10 @@ export interface Resume {
   label: string;
   parsed: ParsedResume;
   status: string;
+  is_default?: boolean;
   parse_method: string;
   created_at: string;
   evidence_items: EvidenceItem[];
-}
-
-export interface RoleMappingEntry {
-  role: string;
-  resume_id: string;
-}
-
-export interface RoleMappingResponse {
-  default_resume_id: string | null;
-  mappings: RoleMappingEntry[];
 }
 
 export interface Internship {
@@ -390,32 +392,22 @@ export async function uploadResume(file: File, label: string): Promise<Resume> {
   });
 }
 
-export async function reviewResume(
+export async function saveResume(
   id: string,
   payload: { label: string; parsed: ParsedResume },
 ): Promise<Resume> {
-  return request<Resume>(`/resumes/${id}/review`, {
+  return request<Resume>(`/resumes/${id}`, {
     method: "PUT",
     body: JSON.stringify(payload),
   });
+}
+
+export async function makeDefaultResume(id: string): Promise<Resume> {
+  return request<Resume>(`/resumes/${id}/default`, { method: "PUT" });
 }
 
 export async function deleteResume(id: string): Promise<void> {
   return request<void>(`/resumes/${id}`, { method: "DELETE" });
-}
-
-export async function getRoleMapping(): Promise<RoleMappingResponse> {
-  return request<RoleMappingResponse>("/resumes/role-mapping", { method: "GET" });
-}
-
-export async function updateRoleMapping(payload: {
-  default_resume_id: string;
-  mappings: RoleMappingEntry[];
-}): Promise<RoleMappingResponse> {
-  return request<RoleMappingResponse>("/resumes/role-mapping", {
-    method: "PUT",
-    body: JSON.stringify(payload),
-  });
 }
 
 export async function listInternships(options: {

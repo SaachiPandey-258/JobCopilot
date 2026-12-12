@@ -1,4 +1,4 @@
-"""Resume upload, parsing, review, evidence generation, and role-mapping routes."""
+"""Resume upload, instant parsing, editing, default resume and evidence routes."""
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import delete, select
@@ -9,7 +9,7 @@ from app.auth.dependencies import get_current_user, require_csrf
 from app.auth.models import Session, User
 from app.db.session import get_db
 from app.llm.client import LLMClient, get_llm_client
-from app.onboarding.vocabulary import normalize_skills, validate_roles
+from app.onboarding.vocabulary import normalize_skills
 from app.resumes.extractor import (
     ResumeExtractionError,
     ScannedPDFError,
@@ -21,72 +21,60 @@ from app.resumes.schemas import (
     EvidenceItemResponse,
     ParsedResume,
     ResumeResponse,
-    ResumeReviewRequest,
-    RoleMappingEntry,
-    RoleMappingResponse,
-    RoleMappingUpdateRequest,
+    ResumeUpdateRequest,
 )
+from app.resumes.structure import ensure_entries, sync_flat_lists
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
+# The "default resume" is stored as one marker row; there is no per-role mapping any more.
 DEFAULT_ROLE_SENTINEL = "__default__"
+READY = "ready"
 
 
-def _to_resume_response(resume: Resume, items: list[EvidenceItem] | None = None) -> ResumeResponse:
+def _to_resume_response(
+    resume: Resume,
+    items: list[EvidenceItem] | None = None,
+    *,
+    default_id: str | None = None,
+) -> ResumeResponse:
     ev_list = items if items is not None else resume.evidence_items
     return ResumeResponse(
         id=resume.id,
         label=resume.label,
-        parsed=ParsedResume.model_validate(resume.parsed),
+        parsed=ensure_entries(ParsedResume.model_validate(resume.parsed)),
         status=resume.status,
+        is_default=default_id == resume.id,
         parse_method=resume.parse_method,
         created_at=resume.created_at,
         evidence_items=[
-            EvidenceItemResponse(
-                id=ev.id,
-                kind=ev.kind,
-                title=ev.title,
-                text=ev.text,
-            )
+            EvidenceItemResponse(id=ev.id, kind=ev.kind, title=ev.title, text=ev.text)
             for ev in ev_list
         ],
     )
 
 
-def _build_evidence_items(
+def build_evidence_items(
     *, user_id: str, resume_id: str, parsed: ParsedResume
 ) -> list[EvidenceItem]:
+    """One resume bullet becomes one evidence item (one chunk), never a whole section."""
     items: list[EvidenceItem] = []
-    for idx, proj in enumerate(parsed.projects, start=1):
-        items.append(
-            EvidenceItem(
-                user_id=user_id,
-                resume_id=resume_id,
-                kind="project",
-                title=f"Project {idx}",
-                text=proj,
+    for entry in ensure_entries(parsed).entries:
+        title = (entry.title or entry.kind.title())[:200]
+        texts = [bullet.strip() for bullet in entry.bullets if bullet.strip()]
+        if not texts:
+            heading = f"{entry.title} ({entry.dates})" if entry.dates else entry.title
+            texts = [heading.strip()] if heading.strip() else []
+        for text in texts:
+            items.append(
+                EvidenceItem(
+                    user_id=user_id,
+                    resume_id=resume_id,
+                    kind=entry.kind,
+                    title=title,
+                    text=text,
+                )
             )
-        )
-    for idx, exp in enumerate(parsed.experience, start=1):
-        items.append(
-            EvidenceItem(
-                user_id=user_id,
-                resume_id=resume_id,
-                kind="experience",
-                title=f"Experience {idx}",
-                text=exp,
-            )
-        )
-    for idx, edu in enumerate(parsed.education, start=1):
-        items.append(
-            EvidenceItem(
-                user_id=user_id,
-                resume_id=resume_id,
-                kind="education",
-                title=f"Education {idx}",
-                text=edu,
-            )
-        )
     if parsed.skills:
         items.append(
             EvidenceItem(
@@ -98,6 +86,38 @@ def _build_evidence_items(
             )
         )
     return items
+
+
+async def _default_resume_id(db: AsyncSession, user_id: str) -> str | None:
+    return await db.scalar(
+        select(RoleResume.resume_id).where(
+            RoleResume.user_id == user_id,
+            RoleResume.role == DEFAULT_ROLE_SENTINEL,
+            RoleResume.is_default.is_(True),
+        )
+    )
+
+
+async def _set_default(db: AsyncSession, user_id: str, resume_id: str) -> None:
+    await db.execute(delete(RoleResume).where(RoleResume.user_id == user_id))
+    db.add(
+        RoleResume(
+            user_id=user_id, role=DEFAULT_ROLE_SENTINEL, resume_id=resume_id, is_default=True
+        )
+    )
+
+
+async def _owned_resume(db: AsyncSession, resume_id: str, user_id: str) -> Resume:
+    resume = (
+        await db.execute(
+            select(Resume)
+            .options(selectinload(Resume.evidence_items))
+            .where(Resume.id == resume_id, Resume.user_id == user_id)
+        )
+    ).scalar_one_or_none()
+    if resume is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found")
+    return resume
 
 
 @router.get("", response_model=list[ResumeResponse])
@@ -113,91 +133,8 @@ async def list_resumes(
         .order_by(Resume.created_at.desc())
     )
     rows = (await db.execute(stmt)).scalars().all()
-    return [_to_resume_response(r) for r in rows]
-
-
-@router.get("/role-mapping", response_model=RoleMappingResponse)
-async def get_role_mapping(
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> RoleMappingResponse:
-    """Get the user's role-to-resume mappings and default resume."""
-    rows = (
-        await db.execute(select(RoleResume).where(RoleResume.user_id == user.id))
-    ).scalars().all()
-    default_id: str | None = None
-    mappings: list[RoleMappingEntry] = []
-    for row in rows:
-        if row.is_default or row.role == DEFAULT_ROLE_SENTINEL:
-            default_id = row.resume_id
-        else:
-            mappings.append(RoleMappingEntry(role=row.role, resume_id=row.resume_id))
-    return RoleMappingResponse(default_resume_id=default_id, mappings=mappings)
-
-
-@router.put("/role-mapping", response_model=RoleMappingResponse)
-async def update_role_mapping(
-    payload: RoleMappingUpdateRequest,
-    session: Session = Depends(require_csrf),
-    db: AsyncSession = Depends(get_db),
-) -> RoleMappingResponse:
-    """Assign resumes to target roles and set exactly one default resume."""
-    user_id = session.user_id
-    user_resume_ids = set(
-        (await db.execute(select(Resume.id).where(Resume.user_id == user_id))).scalars().all()
-    )
-    if payload.default_resume_id not in user_resume_ids:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Default resume not found",
-        )
-
-    validated_entries: list[RoleMappingEntry] = []
-    for entry in payload.mappings:
-        if entry.resume_id not in user_resume_ids:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Resume not found for role {entry.role}",
-            )
-        try:
-            canonical = validate_roles([entry.role])[0]
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=str(exc),
-            ) from exc
-        validated_entries.append(RoleMappingEntry(role=canonical, resume_id=entry.resume_id))
-
-    await db.execute(delete(RoleResume).where(RoleResume.user_id == user_id))
-    db.add(
-        RoleResume(
-            user_id=user_id,
-            role=DEFAULT_ROLE_SENTINEL,
-            resume_id=payload.default_resume_id,
-            is_default=True,
-        )
-    )
-    seen_roles: set[str] = set()
-    final_entries: list[RoleMappingEntry] = []
-    for entry in validated_entries:
-        if entry.role in seen_roles:
-            continue
-        seen_roles.add(entry.role)
-        final_entries.append(entry)
-        db.add(
-            RoleResume(
-                user_id=user_id,
-                role=entry.role,
-                resume_id=entry.resume_id,
-                is_default=False,
-            )
-        )
-
-    await db.commit()
-    return RoleMappingResponse(
-        default_resume_id=payload.default_resume_id,
-        mappings=final_entries,
-    )
+    default_id = await _default_resume_id(db, user.id)
+    return [_to_resume_response(r, default_id=default_id) for r in rows]
 
 
 @router.post("/upload", response_model=ResumeResponse, status_code=status.HTTP_201_CREATED)
@@ -208,7 +145,7 @@ async def upload_resume(
     db: AsyncSession = Depends(get_db),
     llm: LLMClient = Depends(get_llm_client),
 ) -> ResumeResponse:
-    """Upload PDF/DOCX in memory, extract & parse text, discard binary, await user review."""
+    """Upload PDF/DOCX in memory, parse it straight away and use it. No review step."""
     raw_bytes = await file.read()
     filename = file.filename or "resume"
     try:
@@ -239,13 +176,21 @@ async def upload_resume(
         label=clean_label,
         raw_text=raw_text,
         parsed=parsed.model_dump(),
-        status="pending_review",
+        status=READY,
         parse_method=parse_method,
     )
     db.add(resume)
+    await db.flush()
+    items = build_evidence_items(user_id=session.user_id, resume_id=resume.id, parsed=parsed)
+    for item in items:
+        db.add(item)
+    default_id = await _default_resume_id(db, session.user_id)
+    if default_id is None:
+        await _set_default(db, session.user_id, resume.id)
+        default_id = resume.id
     await db.commit()
     await db.refresh(resume)
-    return _to_resume_response(resume, items=[])
+    return _to_resume_response(resume, items=items, default_id=default_id)
 
 
 @router.get("/{resume_id}", response_model=ResumeResponse)
@@ -255,49 +200,68 @@ async def get_resume(
     db: AsyncSession = Depends(get_db),
 ) -> ResumeResponse:
     """Fetch a single resume and its evidence items."""
-    stmt = (
-        select(Resume)
-        .options(selectinload(Resume.evidence_items))
-        .where(Resume.id == resume_id, Resume.user_id == user.id)
-    )
-    resume = (await db.execute(stmt)).scalar_one_or_none()
-    if resume is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found")
-    return _to_resume_response(resume)
+    resume = await _owned_resume(db, resume_id, user.id)
+    return _to_resume_response(resume, default_id=await _default_resume_id(db, user.id))
 
 
-@router.put("/{resume_id}/review", response_model=ResumeResponse)
-async def review_resume(
+async def _save_edits(
     resume_id: str,
-    payload: ResumeReviewRequest,
+    payload: ResumeUpdateRequest,
+    session: Session,
+    db: AsyncSession,
+) -> ResumeResponse:
+    resume = await _owned_resume(db, resume_id, session.user_id)
+    parsed = payload.parsed
+    if parsed.entries:
+        parsed = sync_flat_lists(parsed)
+    cleaned = ensure_entries(parsed.model_copy(update={"skills": normalize_skills(parsed.skills)}))
+    resume.label = payload.label.strip()
+    resume.parsed = cleaned.model_dump()
+    resume.status = READY
+    await db.execute(delete(EvidenceItem).where(EvidenceItem.resume_id == resume.id))
+    items = build_evidence_items(user_id=session.user_id, resume_id=resume.id, parsed=cleaned)
+    for item in items:
+        db.add(item)
+    await db.commit()
+    await db.refresh(resume)
+    return _to_resume_response(
+        resume, items=items, default_id=await _default_resume_id(db, session.user_id)
+    )
+
+
+@router.put("/{resume_id}", response_model=ResumeResponse)
+async def update_resume(
+    resume_id: str,
+    payload: ResumeUpdateRequest,
     session: Session = Depends(require_csrf),
     db: AsyncSession = Depends(get_db),
 ) -> ResumeResponse:
-    """Save user-reviewed resume structure and generate grounded evidence_items."""
-    stmt = select(Resume).where(Resume.id == resume_id, Resume.user_id == session.user_id)
-    resume = (await db.execute(stmt)).scalar_one_or_none()
-    if resume is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found")
+    """Optional edits to the label, skills or cards. Evidence is rebuilt from the cards."""
+    return await _save_edits(resume_id, payload, session, db)
 
-    cleaned_parsed = payload.parsed.model_copy(
-        update={"skills": normalize_skills(payload.parsed.skills)}
-    )
-    resume.label = payload.label.strip()
-    resume.parsed = cleaned_parsed.model_dump()
-    resume.status = "reviewed"
 
-    await db.execute(delete(EvidenceItem).where(EvidenceItem.resume_id == resume.id))
-    new_items = _build_evidence_items(
-        user_id=session.user_id,
-        resume_id=resume.id,
-        parsed=cleaned_parsed,
-    )
-    for item in new_items:
-        db.add(item)
+@router.put("/{resume_id}/review", response_model=ResumeResponse, include_in_schema=False)
+async def update_resume_legacy(
+    resume_id: str,
+    payload: ResumeUpdateRequest,
+    session: Session = Depends(require_csrf),
+    db: AsyncSession = Depends(get_db),
+) -> ResumeResponse:
+    """Old path kept so earlier clients keep working; it behaves exactly like PUT /{id}."""
+    return await _save_edits(resume_id, payload, session, db)
 
+
+@router.put("/{resume_id}/default", response_model=ResumeResponse)
+async def make_default(
+    resume_id: str,
+    session: Session = Depends(require_csrf),
+    db: AsyncSession = Depends(get_db),
+) -> ResumeResponse:
+    """Choose which resume is used when none is picked."""
+    resume = await _owned_resume(db, resume_id, session.user_id)
+    await _set_default(db, session.user_id, resume.id)
     await db.commit()
-    await db.refresh(resume)
-    return _to_resume_response(resume, items=new_items)
+    return _to_resume_response(resume, default_id=resume.id)
 
 
 @router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -306,10 +270,19 @@ async def delete_resume(
     session: Session = Depends(require_csrf),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    """Delete a resume and its evidence items."""
-    stmt = select(Resume).where(Resume.id == resume_id, Resume.user_id == session.user_id)
-    resume = (await db.execute(stmt)).scalar_one_or_none()
-    if resume is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found")
+    """Delete a resume and its evidence. The newest remaining resume becomes the default."""
+    resume = await _owned_resume(db, resume_id, session.user_id)
+    was_default = await _default_resume_id(db, session.user_id) == resume.id
     await db.delete(resume)
+    await db.flush()
+    if was_default:
+        await db.execute(delete(RoleResume).where(RoleResume.user_id == session.user_id))
+        newest = await db.scalar(
+            select(Resume.id)
+            .where(Resume.user_id == session.user_id)
+            .order_by(Resume.created_at.desc())
+            .limit(1)
+        )
+        if newest is not None:
+            await _set_default(db, session.user_id, newest)
     await db.commit()

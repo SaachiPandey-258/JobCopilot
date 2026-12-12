@@ -1,438 +1,235 @@
 "use client";
-import { Button, Input } from "@/components/ui";
-
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui";
-import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button, EmptyState, ErrorState, Input, LoadingState } from "@/components/ui";
 import {
   ApiError,
   deleteResume,
+  EntryKind,
   getMe,
-  getPreferences,
-  getRoleMapping,
   listResumes,
+  makeDefaultResume,
+  ParsedResume,
   Resume,
-  reviewResume,
-  RoleMappingEntry,
-  updateRoleMapping,
+  ResumeEntry,
+  saveResume,
   uploadResume,
 } from "@/lib/api";
 
+const SECTIONS: { kind: EntryKind; title: string }[] = [
+  { kind: "experience", title: "Experience" },
+  { kind: "project", title: "Projects" },
+  { kind: "education", title: "Education" },
+  { kind: "certification", title: "Certifications" },
+];
+
+function entriesOf(resume: Resume): ResumeEntry[] {
+  return resume.parsed.entries ?? [];
+}
+
 export default function ResumesPage() {
   const router = useRouter();
+  const [resumes, setResumes] = useState<Resume[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const retry = () => { setLoadError(""); setLoading(true); setAttempt(n => n + 1); };
-  const [resumes, setResumes] = useState<Resume[]>([]);
-  const [roles, setRoles] = useState<string[]>([]);
-  const [defaultResumeId, setDefaultResumeId] = useState<string>("");
-  const [roleMap, setRoleMap] = useState<Record<string, string>>({});
-
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [editLabel, setEditLabel] = useState("");
-  const [editSummary, setEditSummary] = useState("");
-  const [editSkills, setEditSkills] = useState("");
-  const [editEducation, setEditEducation] = useState("");
-  const [editExperience, setEditExperience] = useState("");
-  const [editProjects, setEditProjects] = useState("");
-  const [editLinks, setEditLinks] = useState("");
-
-  const [uploadLabel, setUploadLabel] = useState("");
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [savingReview, setSavingReview] = useState(false);
-  const [savingMap, setSavingMap] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  function loadEditor(resume: Resume) {
-    setSelectedId(resume.id);
-    setEditLabel(resume.label);
-    setEditSummary(resume.parsed.summary);
-    setEditSkills(resume.parsed.skills.join(", "));
-    setEditEducation(resume.parsed.education.join("\n"));
-    setEditExperience(resume.parsed.experience.join("\n"));
-    setEditProjects(resume.parsed.projects.join("\n"));
-    setEditLinks(resume.parsed.links.join("\n"));
-  }
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+  const [newSkill, setNewSkill] = useState("");
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState({ title: "", dates: "", bullets: "" });
 
   useEffect(() => {
     let active = true;
-    Promise.all([getMe(), listResumes(), getPreferences(), getRoleMapping()])
-      .then(([, resList, prefs, mapping]) => {
+    Promise.all([getMe(), listResumes()])
+      .then(([, list]) => {
         if (!active) return;
-        const safeList = Array.isArray(resList) ? resList : [];
-        setResumes(safeList);
-        setRoles(Array.isArray(prefs?.roles) ? prefs.roles : []);
-        setDefaultResumeId(mapping?.default_resume_id ?? safeList[0]?.id ?? "");
-        const mapObj: Record<string, string> = {};
-        for (const entry of mapping?.mappings ?? []) {
-          mapObj[entry.role] = entry.resume_id;
-        }
-        setRoleMap(mapObj);
-        if (safeList.length > 0) {
-          loadEditor(safeList[0]);
-        }
+        const safe = Array.isArray(list) ? list : [];
+        setResumes(safe);
+        setSelectedId(safe.find(r => r.is_default)?.id ?? safe[0]?.id ?? null);
         setLoading(false);
       })
-      .catch((err) => {
+      .catch(err => {
         if (!active) return;
         if (err instanceof ApiError && err.status === 401) router.replace("/login");
-        else { setLoadError("We couldn’t load this page. Please try again."); setLoading(false); }
+        else { setLoadError("We couldn’t load your resumes. Please try again."); setLoading(false); }
       });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [router, attempt]);
 
-  async function handleUpload(e: FormEvent) {
-    e.preventDefault();
-    if (!uploadFile) {
-      setError("Please select a PDF or DOCX file.");
-      return;
-    }
-    setError(null);
-    setNotice(null);
-    setUploading(true);
+  const selected = resumes.find(r => r.id === selectedId) ?? null;
+
+  function replace(updated: Resume) {
+    setResumes(list => list.map(r => (r.id === updated.id ? updated : r)));
+  }
+
+  async function handleUpload(event: FormEvent) {
+    event.preventDefault();
+    if (!file) { setError("Choose a PDF or DOCX file first."); return; }
+    setError(""); setSaved(""); setUploading(true);
     try {
-      const created = await uploadResume(uploadFile, uploadLabel);
-      setResumes([created, ...resumes]);
-      if (!defaultResumeId) setDefaultResumeId(created.id);
-      loadEditor(created);
-      setUploadFile(null);
-      setUploadLabel("");
-      setNotice("Resume parsed! Please review and save to generate evidence items.");
+      const created = await uploadResume(file, "");
+      setResumes(list => [created, ...list.map(r => (created.is_default ? { ...r, is_default: false } : r))]);
+      setSelectedId(created.id);
+      setFile(null);
+      setSaved("Ready to use.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Upload failed.");
+      setError(err instanceof ApiError ? err.message : "That upload didn’t work. Please try again.");
     } finally {
       setUploading(false);
     }
   }
 
-  async function handleSaveReview(e: FormEvent) {
-    e.preventDefault();
-    if (!selectedId) return;
-    setError(null);
-    setNotice(null);
-    setSavingReview(true);
-    const splitLines = (v: string) =>
-      v
-        .split("\n")
-        .map((s) => s.trim())
-        .filter(Boolean);
-    const splitSkills = editSkills
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
+  async function persist(resume: Resume, parsed: ParsedResume, label = resume.label) {
+    setError(""); setSaved("");
     try {
-      const updated = await reviewResume(selectedId, {
-        label: editLabel,
-        parsed: {
-          summary: editSummary.trim(),
-          skills: splitSkills,
-          education: splitLines(editEducation),
-          experience: splitLines(editExperience),
-          projects: splitLines(editProjects),
-          links: splitLines(editLinks),
-        },
-      });
-      setResumes(resumes.map((r) => (r.id === updated.id ? updated : r)));
-      loadEditor(updated);
-      setNotice("Review saved and grounded evidence items updated.");
+      const updated = await saveResume(resume.id, { label, parsed });
+      replace(updated);
+      setSaved("Saved.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to save review.");
-    } finally {
-      setSavingReview(false);
+      setError(err instanceof ApiError ? err.message : "We couldn’t save that. Please try again.");
     }
   }
 
-  async function handleDelete(id: string) {
-    setError(null);
-    await deleteResume(id);
-    const remaining = resumes.filter((r) => r.id !== id);
-    setResumes(remaining);
-    if (selectedId === id) {
-      if (remaining.length > 0) loadEditor(remaining[0]);
-      else setSelectedId(null);
-    }
+  async function removeSkill(skill: string) {
+    if (!selected) return;
+    await persist(selected, { ...selected.parsed, skills: selected.parsed.skills.filter(s => s !== skill) });
   }
 
-  async function handleSaveMapping(e: FormEvent) {
-    e.preventDefault();
-    if (!defaultResumeId) {
-      setError("Please select a default resume.");
-      return;
-    }
-    setError(null);
-    setNotice(null);
-    setSavingMap(true);
-    const entries: RoleMappingEntry[] = Object.entries(roleMap)
-      .filter(([, rid]) => Boolean(rid))
-      .map(([role, resume_id]) => ({ role, resume_id }));
+  async function addSkill(event: FormEvent) {
+    event.preventDefault();
+    const value = newSkill.trim();
+    if (!selected || !value) return;
+    setNewSkill("");
+    await persist(selected, { ...selected.parsed, skills: [...selected.parsed.skills, value] });
+  }
+
+  function startEdit(index: number, entry: ResumeEntry) {
+    setEditing(index);
+    setDraft({ title: entry.title, dates: entry.dates, bullets: entry.bullets.join("\n") });
+  }
+
+  async function saveEntry(index: number) {
+    if (!selected) return;
+    const entries = entriesOf(selected).map((entry, i) => i === index
+      ? { ...entry, title: draft.title.trim(), dates: draft.dates.trim(),
+          bullets: draft.bullets.split("\n").map(b => b.trim()).filter(Boolean) }
+      : entry);
+    setEditing(null);
+    await persist(selected, { ...selected.parsed, entries });
+  }
+
+  async function removeEntry(index: number) {
+    if (!selected) return;
+    setEditing(null);
+    await persist(selected, { ...selected.parsed, entries: entriesOf(selected).filter((_, i) => i !== index) });
+  }
+
+  async function makeDefault(resume: Resume) {
+    setError(""); setSaved("");
     try {
-      await updateRoleMapping({ default_resume_id: defaultResumeId, mappings: entries });
-      setNotice("Role-to-resume mapping saved.");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to save role mapping.");
-    } finally {
-      setSavingMap(false);
+      await makeDefaultResume(resume.id);
+      setResumes(list => list.map(r => ({ ...r, is_default: r.id === resume.id })));
+    } catch {
+      setError("We couldn’t change your default resume. Please try again.");
     }
   }
 
-  if (loadError) return <main id="main-content" tabIndex={-1}><ErrorState message={loadError} onRetry={retry} /></main>;
-
-  if (loading) {
-    return (
-      <main id="main-content" tabIndex={-1} className="flex min-h-[55vh] items-center justify-center">
-        <LoadingState label="Loading resumes..." />
-      </main>
-    );
+  async function remove(resume: Resume) {
+    setError(""); setSaved("");
+    try {
+      await deleteResume(resume.id);
+      const next = await listResumes();
+      setResumes(next);
+      setSelectedId(next.find(r => r.is_default)?.id ?? next[0]?.id ?? null);
+    } catch {
+      setError("We couldn’t delete that resume. Please try again.");
+    }
   }
 
-  const selectedResume = resumes.find((r) => r.id === selectedId) ?? null;
+  if (loadError) return <main id="main-content" tabIndex={-1}><ErrorState message={loadError} onRetry={() => { setLoadError(""); setLoading(true); setAttempt(n => n + 1); }} /></main>;
+  if (loading) return <main id="main-content" tabIndex={-1}><LoadingState label="Loading resumes…" /></main>;
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl space-y-8 px-6 py-10">
-      <div className="flex items-center justify-between">
-        <div>
+    <main id="main-content" tabIndex={-1} className="browse-page">
+      <div className="page-heading"><h1>Resumes</h1><p>Upload a resume and it is ready to use straight away.</p></div>
 
-          <h1 className="mt-2 text-2xl font-bold text-slate-900">Resumes & Role Mapping</h1>
-        </div>
-      </div>
+      <form className="resume-upload" onSubmit={handleUpload}>
+        <label className="sr-only" htmlFor="resume-file">Resume file (PDF or DOCX)</label>
+        <Input id="resume-file" type="file" accept=".pdf,.docx" onChange={event => setFile(event.target.files?.[0] ?? null)} />
+        <Button type="submit" className="primary-button" disabled={uploading}>{uploading ? "Reading…" : "Upload"}</Button>
+        {saved && <span className="resume-saved" role="status">{saved}</span>}
+      </form>
+      <p className="resume-note">Your file is read once and then discarded. Only the text we find is kept, and only you can see it.</p>
+      {error && <p role="alert">{error}</p>}
 
-      {error && <ErrorState message={error} onRetry={retry} />}
-      {notice && (
-        <div
-          role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-        >
-          {notice}
-        </div>
-      )}
+      {resumes.length === 0 && <EmptyState>No resume yet. Upload one above to check how well you fit an internship.</EmptyState>}
 
-      {/* Upload Box */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Upload resume (PDF or DOCX)</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Privacy notice: your original file is processed in memory and discarded immediately
-          after parsing. Only parsed text and structured sections are stored.
-        </p>
-        <form onSubmit={handleUpload} className="mt-4 grid gap-4 sm:grid-cols-3">
-          <Input
-            type="text"
-            aria-label="Resume label"
-            placeholder="Label (e.g. Backend Resume)"
-            value={uploadLabel}
-            onChange={(e) => setUploadLabel(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-          <Input
-            type="file"
-            aria-label="Resume file"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-            className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-700"
-          />
-          <Button
-            type="submit"
-            disabled={uploading}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {uploading ? "Parsing..." : "Upload & parse"}
-          </Button>
-        </form>
-      </section>
+      {selected && <div className="resume-layout">
+        <aside aria-label="Your resumes">
+          <ul className="resume-list">
+            {resumes.map(resume => <li key={resume.id}>
+              <button type="button" className="resume-pick" aria-current={resume.id === selected.id} onClick={() => { setSelectedId(resume.id); setEditing(null); setSaved(""); }}>
+                {resume.label}
+                {resume.is_default && <small>Default</small>}
+              </button>
+            </li>)}
+          </ul>
+        </aside>
 
-      {resumes.length === 0 && <EmptyState>Upload a resume to review your experience and skills.</EmptyState>}
-      {/* Resumes list + Review Editor */}
-      {resumes.length > 0 && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <aside className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Your resumes
-            </h2>
-            {resumes.map((r) => (
-              <div
-                key={r.id}
-                className={`rounded-xl border p-4 ${
-                  r.id === selectedId
-                    ? "border-indigo-500 bg-indigo-50/40"
-                    : "border-slate-200 bg-white"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <Button
-                    type="button"
-                    onClick={() => loadEditor(r)}
-                    className="text-left font-medium text-slate-900 hover:underline"
-                  >
-                    {r.label}
-                  </Button>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      r.status === "reviewed"
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-amber-100 text-amber-800"
-                    }`}
-                  >
-                    {r.status === "reviewed" ? "Reviewed" : "Needs review"}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  {r.evidence_items.length} evidence items · {r.parse_method}
-                </p>
-                <Button
-                  type="button"
-                  onClick={() => handleDelete(r.id)}
-                  className="mt-2 text-xs text-red-600 hover:underline"
-                >
-                  Delete
-                </Button>
-              </div>
-            ))}
-          </aside>
-
-          {selectedResume && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Review & edit parsed resume
-              </h2>
-              <form onSubmit={handleSaveReview} className="mt-4 space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700">Label</label>
-                  <Input
-                    type="text"
-                    required
-                    value={editLabel}
-                    onChange={(e) => setEditLabel(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700">Summary</label>
-                  <textarea
-                    rows={2}
-                    value={editSummary}
-                    onChange={(e) => setEditSummary(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Skills (comma-separated, normalized on save)
-                  </label>
-                  <Input
-                    type="text"
-                    value={editSkills}
-                    onChange={(e) => setEditSkills(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Experience (one item per line)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={editExperience}
-                    onChange={(e) => setEditExperience(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Projects (one item per line)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={editProjects}
-                    onChange={(e) => setEditProjects(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Education (one item per line)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={editEducation}
-                    onChange={(e) => setEditEducation(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  disabled={savingReview}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {savingReview ? "Saving..." : "Save review & generate evidence"}
-                </Button>
-              </form>
-            </section>
-          )}
-        </div>
-      )}
-
-      {/* Role-to-Resume Mapping */}
-      {resumes.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Role-to-resume mapping</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Mark one default resume for any role without a specific assignment.
-          </p>
-          <form onSubmit={handleSaveMapping} className="mt-4 space-y-4">
-            <div className="grid items-center gap-2 sm:grid-cols-2">
-              <label htmlFor="default-resume" className="text-sm font-medium text-slate-800">
-                Default resume (fallback)
-              </label>
-              <select
-                id="default-resume"
-                value={defaultResumeId}
-                onChange={(e) => setDefaultResumeId(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              >
-                {resumes.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
+        <section aria-label={`Resume: ${selected.label}`}>
+          <div className="resume-head">
+            <h2>{selected.label}</h2>
+            <div className="resume-actions">
+              {selected.is_default
+                ? <span>Default resume</span>
+                : <button type="button" className="text-button" onClick={() => void makeDefault(selected)}>Make default</button>}
+              <button type="button" className="text-button" onClick={() => void remove(selected)} aria-label={`Delete ${selected.label}`}>Delete</button>
             </div>
+          </div>
 
-            {roles.map((role) => (
-              <div key={role} className="grid items-center gap-2 sm:grid-cols-2">
-                <label htmlFor={`role-${role}`} className="text-sm text-slate-700">
-                  {role}
-                </label>
-                <select
-                  id={`role-${role}`}
-                  value={roleMap[role] ?? ""}
-                  onChange={(e) => setRoleMap({ ...roleMap, [role]: e.target.value })}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                >
-                  <option value="">Use default resume</option>
-                  {resumes.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
+          <div className="resume-section">
+            <h3>Skills</h3>
+            <div className="chip-row">
+              {selected.parsed.skills.map(skill => <span className="chip" key={skill}>{skill}
+                <button type="button" aria-label={`Remove ${skill}`} onClick={() => void removeSkill(skill)}>×</button></span>)}
+              <form onSubmit={event => void addSkill(event)}>
+                <label className="sr-only" htmlFor="add-skill">Add a skill</label>
+                <input id="add-skill" className="chip-add" placeholder="Add a skill" value={newSkill} onChange={event => setNewSkill(event.target.value)} />
+              </form>
+            </div>
+          </div>
 
-            <Button
-              type="submit"
-              disabled={savingMap}
-              className="rounded-lg border border-indigo-600 px-4 py-2 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
-            >
-              {savingMap ? "Saving..." : "Save role mapping"}
-            </Button>
-          </form>
+          {SECTIONS.map(section => {
+            const cards = entriesOf(selected).map((entry, index) => ({ entry, index })).filter(c => c.entry.kind === section.kind);
+            if (cards.length === 0) return null;
+            return <div className="resume-section" key={section.kind}>
+              <h3>{section.title}</h3>
+              {cards.map(({ entry, index }) => <article className="entry-card" key={index}>
+                {editing === index ? <form className="entry-form" onSubmit={event => { event.preventDefault(); void saveEntry(index); }}>
+                  <label>Title<input value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
+                  <label>Dates<input value={draft.dates} onChange={event => setDraft({ ...draft, dates: event.target.value })} /></label>
+                  <label>Details, one per line<textarea value={draft.bullets} onChange={event => setDraft({ ...draft, bullets: event.target.value })} /></label>
+                  <div className="form-actions">
+                    <Button type="submit" className="primary-button">Save</Button>
+                    <button type="button" className="text-button" onClick={() => setEditing(null)}>Cancel</button>
+                  </div>
+                </form> : <>
+                  <div className="entry-top"><p className="entry-title">{entry.title || section.title}</p>{entry.dates && <span className="entry-dates">{entry.dates}</span>}</div>
+                  {entry.bullets.length > 0 && <ul>{entry.bullets.map((bullet, i) => <li key={i}>{bullet}</li>)}</ul>}
+                  <div className="entry-actions">
+                    <button type="button" className="text-button" onClick={() => startEdit(index, entry)}>Edit</button>
+                    <button type="button" className="text-button" onClick={() => void removeEntry(index)} aria-label={`Remove ${entry.title || section.title}`}>Remove</button>
+                  </div>
+                </>}
+              </article>)}
+            </div>;
+          })}
         </section>
-      )}
+      </div>}
     </main>
   );
 }

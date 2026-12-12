@@ -26,7 +26,7 @@ from app.llm.client import LLMClient, RulesOnlyLLMClient
 from app.llm.redact import redact_pii
 from app.resumes.models import Resume
 from app.retrieval.schemas import RetrievalStrategy
-from app.retrieval.selection import select_reviewed_resume
+from app.retrieval.selection import select_resume
 from app.retrieval.service import (
     ensure_posting_index,
     ensure_resume_index,
@@ -525,7 +525,7 @@ async def generate_agent_draft(
     if posting is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Internship not found")
 
-    resume = await select_reviewed_resume(
+    resume = await select_resume(
         db,
         user_id=user_id,
         resume_id=resume_id,

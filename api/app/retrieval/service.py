@@ -140,18 +140,17 @@ async def ensure_resume_index(
     user_id: str,
     resume_id: str,
 ) -> list[RetrievalChunk]:
-    """Index only reviewed evidence owned by the authenticated user."""
-    reviewed_resume_id = (
+    """Index only evidence owned by the authenticated user."""
+    owned_resume_id = (
         await db.execute(
             select(Resume.id).where(
                 Resume.id == resume_id,
                 Resume.user_id == user_id,
-                Resume.status == "reviewed",
             )
         )
     ).scalar_one_or_none()
-    if reviewed_resume_id is None:
-        raise ValueError("Resume retrieval requires a reviewed resume owned by the user")
+    if owned_resume_id is None:
+        raise ValueError("Resume retrieval requires a resume owned by the user")
 
     evidence = (
         await db.execute(

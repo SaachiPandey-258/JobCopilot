@@ -1,4 +1,4 @@
-"""User-scoped selection of reviewed resumes for evidence retrieval."""
+"""User-scoped selection of resumes for evidence retrieval."""
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -9,7 +9,7 @@ from app.resumes.models import Resume, RoleResume
 DEFAULT_ROLE_SENTINEL = "__default__"
 
 
-async def select_reviewed_resume(
+async def select_resume(
     db: AsyncSession,
     *,
     user_id: str,
@@ -21,12 +21,11 @@ async def select_reviewed_resume(
                 select(Resume).where(
                     Resume.id == resume_id,
                     Resume.user_id == user_id,
-                    Resume.status == "reviewed",
                 )
             )
         ).scalar_one_or_none()
         if resume is None:
-            raise HTTPException(status_code=404, detail="Reviewed resume not found")
+            raise HTTPException(status_code=404, detail="Resume not found")
         return resume
 
     mapping = (
@@ -44,7 +43,6 @@ async def select_reviewed_resume(
                 select(Resume).where(
                     Resume.id == mapping.resume_id,
                     Resume.user_id == user_id,
-                    Resume.status == "reviewed",
                 )
             )
         ).scalar_one_or_none()
@@ -54,7 +52,7 @@ async def select_reviewed_resume(
     resume = (
         await db.execute(
             select(Resume)
-            .where(Resume.user_id == user_id, Resume.status == "reviewed")
+            .where(Resume.user_id == user_id)
             .order_by(Resume.created_at.desc())
             .limit(1)
         )
@@ -62,6 +60,6 @@ async def select_reviewed_resume(
     if resume is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Review a resume before requesting fit evidence",
+            detail="Upload a resume before requesting fit evidence",
         )
     return resume

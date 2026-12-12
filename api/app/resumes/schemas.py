@@ -1,8 +1,20 @@
-"""Pydantic schemas for resumes, review, role mapping, and evidence items."""
+"""Pydantic schemas for resumes, editing, the default resume, and evidence items."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+EntryKind = Literal["experience", "project", "education", "certification"]
+
+
+class ResumeEntry(BaseModel):
+    """One card on the resume page: a role, project, degree or certification."""
+
+    kind: EntryKind
+    title: str = Field(default="", max_length=300)
+    dates: str = Field(default="", max_length=120)
+    bullets: list[str] = Field(default_factory=list, max_length=40)
 
 
 class ParsedResume(BaseModel):
@@ -14,6 +26,9 @@ class ParsedResume(BaseModel):
     experience: list[str] = Field(default_factory=list)
     projects: list[str] = Field(default_factory=list)
     links: list[str] = Field(default_factory=list)
+    certifications: list[str] = Field(default_factory=list)
+    # Structured cards. The flat lists above are kept in step for older readers.
+    entries: list[ResumeEntry] = Field(default_factory=list)
 
 
 class EvidenceItemResponse(BaseModel):
@@ -32,34 +47,14 @@ class ResumeResponse(BaseModel):
     label: str
     parsed: ParsedResume
     status: str
+    is_default: bool = False
     parse_method: str
     created_at: datetime
     evidence_items: list[EvidenceItemResponse] = Field(default_factory=list)
 
 
-class ResumeReviewRequest(BaseModel):
-    """User-reviewed and corrected resume data before saving evidence_items."""
+class ResumeUpdateRequest(BaseModel):
+    """Optional edits to a resume. Nothing has to be reviewed before it is used."""
 
     label: str = Field(min_length=1, max_length=120)
     parsed: ParsedResume
-
-
-class RoleMappingEntry(BaseModel):
-    """Single role-to-resume assignment."""
-
-    role: str
-    resume_id: str
-
-
-class RoleMappingUpdateRequest(BaseModel):
-    """Full role-to-resume mapping update with exactly one default resume."""
-
-    default_resume_id: str
-    mappings: list[RoleMappingEntry] = Field(default_factory=list)
-
-
-class RoleMappingResponse(BaseModel):
-    """Current role-to-resume mapping state."""
-
-    default_resume_id: str | None
-    mappings: list[RoleMappingEntry]
