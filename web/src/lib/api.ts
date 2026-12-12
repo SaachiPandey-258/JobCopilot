@@ -268,8 +268,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
-      const body = (await res.json()) as { detail?: string };
-      if (body.detail) detail = body.detail;
+      const body = (await res.json()) as { detail?: unknown };
+      if (typeof body.detail === "string" && body.detail.trim()) detail = body.detail;
+      else if (Array.isArray(body.detail)) {
+        const messages = body.detail.flatMap((item: unknown) => {
+          if (!item || typeof item !== "object" || !("msg" in item) || typeof item.msg !== "string") return [];
+          const field = "loc" in item && Array.isArray(item.loc) ? item.loc.filter(x => x !== "body").join(".") : "";
+          return [field ? `${field}: ${item.msg}` : item.msg];
+        });
+        if (messages.length) detail = messages.join(" ");
+      }
     } catch {
       // ignore non-JSON error bodies
     }
