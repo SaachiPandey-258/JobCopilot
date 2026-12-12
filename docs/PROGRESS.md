@@ -103,7 +103,7 @@
 - [x] Created and pushed `m6-done` on verified commit `cb64f67f02324cb85e214505829c4763d8d6e782`.
 - [x] No in-scope features deferred; broader analytics remain future scope beyond the M6 summary funnel and status history.
 
-## M8 (in progress)
+## M8 (complete)
 - [x] Added the bounded hand-written drafting loop with `get_posting`, `list_requirements`, `retrieve_evidence`, and `check_claim`; enforced step, estimated-token, output-token, timeout, and persistent UTC user/global call caps.
 - [x] Added user-scoped content-hash draft caching, deterministic extractive fallback, redaction before hosted LLM calls, and exact-excerpt citation verification on generated and edited claims.
 - [x] Added CSRF-protected draft and tracker-attachment routes; draft, resume, chunk, tracker-card, and internship ownership are verified before attachment, and the user must explicitly review.
@@ -112,7 +112,9 @@
 - [x] Added a recorded synthetic evaluation harness: 10 successful postings scored, 1 failed call excluded, 10% unsupported-claim rate, and 100% evidence requirement coverage. This is a verifier sanity check only, not a real-user quality estimate.
 - [x] Applied Alembic migration `0010` on local PostgreSQL 16 with pgvector and verified it is at head.
 - [x] Final sequential `make check && make e2e` passes after resolving the standalone-server runner issue.
-- [ ] Next: push the verified commit, confirm GitHub Actions, and create/push `m8-done` only after CI passes.
+- [x] Pushed implementation commit `ff9c4305f78310dab33d83c630044886bca71164`; GitHub Actions run [#28](https://github.com/SaachiPandey-258/JobCopilot/actions/runs/49021426344) passed API, Web, and Playwright e2e.
+- [x] Created and pushed `m8-done` on the CI-verified implementation commit above.
+- [x] No M8 live LLM/provider calls were made. The earlier held-out Groq comparison for M4 remains incomplete from the prior daily-cap limit; see the M4 evaluation correction above.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
@@ -122,5 +124,5 @@
 - [x] **M5: Matching and the internship feed** — Hard filters, soft scoring, explanations, feed UI, save/hide/feedback.
 - [x] **M6: Kanban tracker** — Configurable 7-column board, status history, notes, resume/applied/follow-up dates, and manual card creation; verified on `cb64f67`.
 - [x] **M7: RAG (grounded fit explanations) and evaluation** — `fastembed` + pgvector, FTS/dense/hybrid RRF retrieval, extractive cited evidence, `eval/` harness + `M7_REPORT.md`; verified on `a8da00bd1be53c3c17e4cd5b075f5c7ce54800e5`.
-- [ ] **M8: The drafting agent** — Implementation, migration, local checks, and synthetic verifier evaluation are complete; GitHub Actions verification and `m8-done` remain.
+- [x] **M8: The drafting agent** — Bounded tool loop, redaction, citation verification, review/edit/attach UI, synthetic evaluation, and security tests; verified on `ff9c4305f78310dab33d83c630044886bca71164` and tagged `m8-done`.
 - [ ] **M9: Hardening, deployment and pilot** — Free-tier deployment, privacy/terms, account deletion, demo mode, pilot checklist, final README + demo script.
