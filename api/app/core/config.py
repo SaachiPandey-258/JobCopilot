@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     groq_api_key: str = Field(default="")
     llm_daily_user_cap: int = Field(default=30)
     llm_daily_global_cap: int = Field(default=300)
+    matching_skill_weight: float = Field(default=0.6, ge=0.0, le=1.0)
+    matching_embedding_weight: float = Field(default=0.4, ge=0.0, le=1.0)
+    matching_embedding_model: str = Field(default="BAAI/bge-small-en-v1.5")
 
     resume_max_bytes: int = Field(default=5 * 1024 * 1024)
     resume_max_pages: int = Field(default=10)
@@ -50,6 +53,12 @@ class Settings(BaseSettings):
     database_url_sync: str = Field(
         default="postgresql+psycopg://jobcopilot:jobcopilot_dev_password@postgres:5432/jobcopilot"
     )
+
+    @model_validator(mode="after")
+    def validate_matching_weights(self) -> "Settings":
+        if self.matching_skill_weight + self.matching_embedding_weight <= 0:
+            raise ValueError("At least one matching score weight must be positive")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

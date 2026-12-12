@@ -1,9 +1,10 @@
 """Internship ingestion and list routes."""
 
+import asyncio
 from datetime import datetime
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,8 +18,17 @@ from app.internships.extractor import (
     parse_datetime,
 )
 from app.internships.models import Internship
-from app.internships.schemas import IngestRequest, IngestResponse, InternshipResponse
+from app.internships.schemas import (
+    IngestRequest,
+    IngestResponse,
+    InternshipActionPayload,
+    InternshipActionResponse,
+    InternshipMatchResponse,
+)
 from app.llm.client import LLMClient, get_llm_client
+from app.matching.models import UserInternshipAction
+from app.matching.scoring import MatchScore, score_internships
+from app.onboarding.models import UserPreferences
 
 router = APIRouter(prefix="/internships", tags=["internships"])
 
@@ -59,11 +69,22 @@ def _posting_datetime(posting: dict[str, object]) -> datetime | None:
     return value if isinstance(value, datetime) else None
 
 
-@router.get("", response_model=list[InternshipResponse])
+@router.get("", response_model=list[InternshipMatchResponse])
 async def list_internships(
+    saved_only: bool = Query(default=False),
+    include_hidden: bool = Query(default=False),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> list[InternshipResponse]:
+) -> list[InternshipMatchResponse]:
+    preferences = (
+        await db.execute(select(UserPreferences).where(UserPreferences.user_id == user.id))
+    ).scalar_one_or_none()
+    if preferences is None or not preferences.onboarding_completed:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Complete onboarding before viewing personalized matches",
+        )
+
     rows = (
         await db.execute(
             select(Internship)
@@ -71,27 +92,110 @@ async def list_internships(
             .order_by(Internship.updated_at.desc())
         )
     ).scalars().all()
-    return [
-        InternshipResponse(
-            id=row.id,
-            source=row.source,
-            company=row.company,
-            title=row.title,
-            location=row.location,
-            description=row.description,
-            skills=row.skills,
-            requirements=row.requirements,
-            stipend_inr_month=row.stipend_inr_month,
-            stipend_disclosed=row.stipend_disclosed,
-            remote=row.remote,
-            url=row.url,
-            published_at=row.published_at,
-            is_internship=row.is_internship,
-            duration=row.duration,
-            deadline=row.deadline,
+    actions = (
+        await db.execute(
+            select(UserInternshipAction).where(UserInternshipAction.user_id == user.id)
         )
-        for row in rows
+    ).scalars().all()
+    actions_by_internship = {action.internship_id: action for action in actions}
+    filtered_rows = []
+    for row in rows:
+        action = actions_by_internship.get(row.id)
+        if not include_hidden and action is not None and action.hidden:
+            continue
+        if saved_only and (action is None or not action.saved):
+            continue
+        filtered_rows.append(row)
+    matches = await asyncio.to_thread(score_internships, filtered_rows, preferences)
+    return [
+        _match_response(match, actions_by_internship.get(match.internship.id))
+        for match in matches
     ]
+
+
+def _match_response(
+    match: MatchScore,
+    action: UserInternshipAction | None,
+) -> InternshipMatchResponse:
+    row = match.internship
+    return InternshipMatchResponse(
+        id=row.id,
+        source=row.source,
+        company=row.company,
+        title=row.title,
+        location=row.location,
+        description=row.description,
+        skills=row.skills,
+        requirements=row.requirements,
+        stipend_inr_month=row.stipend_inr_month,
+        stipend_disclosed=row.stipend_disclosed,
+        remote=row.remote,
+        duration=row.duration,
+        deadline=row.deadline,
+        url=row.url,
+        published_at=row.published_at,
+        is_internship=row.is_internship,
+        match_score=match.score,
+        skill_overlap=match.skill_overlap,
+        embedding_similarity=match.embedding_similarity,
+        matched_skills=match.matched_skills,
+        match_reasons=match.reasons,
+        saved=action.saved if action else False,
+        hidden=action.hidden if action else False,
+        feedback=action.feedback if action else None,
+    )
+
+
+@router.patch("/{internship_id}/actions", response_model=InternshipActionResponse)
+async def update_internship_action(
+    internship_id: str,
+    payload: InternshipActionPayload,
+    session: Session = Depends(require_csrf),
+    db: AsyncSession = Depends(get_db),
+) -> InternshipActionResponse:
+    posting = (
+        await db.execute(
+            select(Internship).where(
+                Internship.id == internship_id,
+                Internship.is_internship.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if posting is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Internship not found")
+
+    action = (
+        await db.execute(
+            select(UserInternshipAction).where(
+                UserInternshipAction.user_id == session.user_id,
+                UserInternshipAction.internship_id == internship_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if action is None:
+        action = UserInternshipAction(
+            user_id=session.user_id,
+            internship_id=internship_id,
+            saved=False,
+            hidden=False,
+            feedback=None,
+        )
+        db.add(action)
+
+    if payload.saved is not None:
+        action.saved = payload.saved
+    if payload.hidden is not None:
+        action.hidden = payload.hidden
+    if "feedback" in payload.model_fields_set:
+        action.feedback = payload.feedback
+
+    await db.commit()
+    return InternshipActionResponse(
+        internship_id=internship_id,
+        saved=action.saved,
+        hidden=action.hidden,
+        feedback=action.feedback,
+    )
 
 
 @router.post("/ingest", response_model=IngestResponse)
