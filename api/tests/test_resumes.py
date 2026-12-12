@@ -15,12 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
-from app.llm.client import LLMClient, RulesOnlyLLMClient, get_llm_client
+from app.llm.client import LLMClient, RulesOnlyLLMClient, T, get_llm_client
 from app.main import app
 from app.resumes.models import RoleResume
 from app.resumes.parser import parse_resume, parse_resume_rules
 from app.resumes.resolver import resolve_resume_for_role
-from app.resumes.schemas import ParsedResume
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data" / "seed" / "sample_resumes"
 
@@ -291,11 +290,11 @@ def test_pii_redaction_and_prompt_injection_resume() -> None:
             *,
             system_prompt: str,
             user_prompt: str,
-            schema: type[ParsedResume],
+            schema: type[T],
             user_id: str,
-        ) -> ParsedResume | None:
+        ) -> T | None:
             captured_prompts.append(user_prompt)
-            return ParsedResume(skills=["Python"], projects=["Safe Project"])
+            return schema.model_validate({"skills": ["Python"], "projects": ["Safe Project"]})
 
     injection_resume = (
         "Saachi Pandey\n"

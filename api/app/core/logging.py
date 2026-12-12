@@ -34,3 +34,8 @@ def configure_logging(level: int = logging.INFO) -> None:
     root.handlers.clear()
     root.addHandler(handler)
     root.setLevel(level)
+
+    # Database drivers can log parameterized SQL and resume text at DEBUG.
+    # Keep their internals at INFO/WARNING unless explicitly overridden.
+    logging.getLogger("aiosqlite").setLevel(logging.INFO)
+    logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)

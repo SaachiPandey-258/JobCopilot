@@ -219,16 +219,14 @@ def test_login_identical_error_and_timing_equalization_for_unknown_email(
     )
 
     verify_calls = 0
-    from app.auth import router as auth_router
-
-    orig_verify = auth_router.verify_password
+    from app.auth.security import verify_password as orig_verify
 
     def counting_verify(pw: str, pw_hash: str) -> bool:
         nonlocal verify_calls
         verify_calls += 1
         return orig_verify(pw, pw_hash)
 
-    monkeypatch.setattr(auth_router, "verify_password", counting_verify)
+    monkeypatch.setattr("app.auth.router.verify_password", counting_verify)
 
     wrong_pw = client.post(
         "/auth/login",

@@ -94,7 +94,10 @@ def parse_resume_rules(raw_text: str) -> ParsedResume:
             if cleaned and len(cleaned) <= 40:
                 explicit_skills.append(cleaned)
 
-    vocab_skills = _extract_vocab_skills_from_text(raw_text)
+    # Infer skills only from explicit skill-bearing text. Full-resume scanning
+    # mistakes prompt-injected or incidental words for resume facts.
+    skill_source = "\n".join(buckets["skills"])
+    vocab_skills = _extract_vocab_skills_from_text(skill_source)
     all_skills = normalize_skills([*explicit_skills, *vocab_skills])
 
     links = list(dict.fromkeys(URL_PATTERN.findall(raw_text)))
