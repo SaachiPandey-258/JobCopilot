@@ -21,12 +21,12 @@
     "exact_row_match": 3,
     "denominator": 26,
     "exact_row_accuracy": 0.11538461538461539,
-    "micro_precision": 0.42857142857142855,
-    "micro_recall": 0.47368421052631576,
-    "micro_f1": 0.45,
-    "tp": 54,
-    "fp": 72,
-    "fn": 60
+    "micro_precision": 0.47183098591549294,
+    "micro_recall": 0.5877192982456141,
+    "micro_f1": 0.5234375,
+    "tp": 67,
+    "fp": 75,
+    "fn": 47
   },
   "deadline": {
     "exact_match": 26,
