@@ -78,3 +78,10 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Alternatives:** Skill-only ranking; hosted embedding APIs; treating absent extracted skills as a failed match.
 - **Why:** Rules remain interpretable and enforce non-negotiable preferences; local embeddings avoid per-request provider charges and prevent posting/profile text from being sent to an embedding service. Configurable weights let skill extraction weakness affect ranking without becoming a hard failure.
 - **Configuration and privacy:** `MATCHING_SKILL_WEIGHT`, `MATCHING_EMBEDDING_WEIGHT`, and `MATCHING_EMBEDDING_MODEL` control the blend. The FastEmbed model weights are downloaded on first use; inference runs locally. Unit tests use recorded postings and injected deterministic vectors, with no live HTTP/model downloads.
+
+## ADR-012: User-Scoped Application Tracker and Status History
+- **Milestone:** M6
+- **Decision:** Store each application as a user-owned tracker card with one of seven configured columns (Saved, Applied, Online Assessment, Interview, Offer, Rejected, Withdrawn), explicit allowed transitions, and a persisted position within its column. Record initial status and every status change in a separate history table. Saving or marking a feed posting as applied creates or updates the signed-in user's card; users can also create manual cards.
+- **Alternatives:** Treat saved feed actions as the tracker; allow arbitrary status changes; keep ordering/history only in the browser.
+- **Why:** A dedicated card gives users a durable workflow across sessions, while explicit transitions and per-user history support later analytics without exposing other users' applications. API reads and writes scope by user ID, and all mutations require CSRF validation.
+- **UX and safety:** The board supports drag-and-drop plus keyboard-accessible move and ordering controls. Updates are optimistic and roll back on failure. Notes render as text; resume references must belong to the same user. The tracker does not email, auto-apply, or integrate with Gmail.

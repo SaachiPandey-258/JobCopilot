@@ -65,13 +65,24 @@
 - [x] Started the local API and Web servers; API health/database readiness and the Web page/API proxy return successfully.
 - [x] **M5 complete** — matching, feed actions, and explanations are implemented and verified; M6 has not started.
 
+## M6 (in progress)
+- [x] Re-read the explicit M6 scope; `AGENTS.md` is absent from both the worktree and `HEAD`.
+- [x] Chose server-configured column ordering, a per-user card model, a durable status-history table, and explicit transition validation; no emailing, auto-applying, or Gmail.
+- [x] Implemented user-scoped tracker APIs, feed save/apply integration, and Alembic migration `0008`.
+- [x] Built the drag-and-drop/keyboard-accessible board, manual-card workflow, status summaries, card details, and optimistic updates with rollback.
+- [x] Added API ownership/CSRF/transition/order/history tests and Web rendering/move/rollback tests.
+- [x] `make check` passes: Ruff, mypy, 96 API tests, ESLint, TypeScript, 8 Web Vitest tests, and production build.
+- [x] `make e2e` passes: 3 Playwright tests, including save → move → refresh persistence.
+- [x] Applied Alembic migration `0008` against local PostgreSQL 16 with pgvector.
+- [ ] Commit, push, verify GitHub Actions API/Web/e2e, and tag the green commit `m6-done`.
+
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
 - [x] **M2: Onboarding and preferences** — Auth hardening (first-party `/api/*` proxy, timing equalization, `email+IP` + IP throttling, `TRUSTED_PROXY_HOPS`, hashed/rotated sessions, PKCE+nonce), 370-skill vocabulary + aliases, role taxonomy, preferences API, onboarding wizard, Settings page, route guard, Playwright e2e tests.
 - [x] **M3: Resumes per role, with parsing** — In-memory hardened PDF/DOCX extractor, scanned-PDF detection, rules-first + PII-redacted LLM parser, review-gated `evidence_items`, role-to-resume mapping, synthetic sample resumes, and `/resumes` UI.
 - [x] **M4: Internship ingestion and requirement extraction** — Free public ATS connectors, internship detector, deduplication, rules+LLM requirement extraction, CLI + list UI.
 - [x] **M5: Matching and the internship feed** — Hard filters, soft scoring, explanations, feed UI, save/hide/feedback.
-- [ ] **M6: Kanban tracker** — 7-column board, dnd-kit, `application_events`, notes, follow-up dates, manual paste-text add.
+- [ ] **M6: Kanban tracker** — Configurable 7-column board, status history, notes, resume/applied/follow-up dates, and manual card creation.
 - [ ] **M7: RAG (grounded fit explanations) and evaluation** — `fastembed` + pgvector, FTS/dense/hybrid RRF retrieval, grounded fit explanations, `eval/` harness + `REPORT.md`.
 - [ ] **M8: The drafting agent** — Hand-written tool-calling loop, budgets, `agent_steps`, grounding verifier, adversarial prompt-injection tests.
 - [ ] **M9: Hardening, deployment and pilot** — Free-tier deployment, privacy/terms, account deletion, demo mode, pilot checklist, final README + demo script.
