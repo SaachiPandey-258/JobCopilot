@@ -1,1 +1,73 @@
 @import "tailwindcss";
+
+@theme {
+  --color-indigo-50: #eff6ff;
+  --color-indigo-100: #dbeafe;
+  --color-indigo-500: #2563eb;
+  --color-indigo-600: #1d4ed8;
+  --color-indigo-700: #1e40af;
+  --color-slate-50: #f7f8fa;
+  --color-slate-900: #13171e;
+}
+:root { --accent: #1d4ed8; --line: #d9dde4; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+* { box-sizing: border-box; }
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+button, summary { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .6; }
+.site { min-height: 100vh; display: flex; flex-direction: column; }
+.site-header { background: #fff; border-bottom: 1px solid var(--line); }
+.nav-row { max-width: 1440px; margin: auto; padding: 24px 48px; display: flex; align-items: center; gap: 64px; }
+.wordmark { font-size: 25px; font-weight: 800; letter-spacing: -1px; white-space: nowrap; color: #13171e; text-decoration: none; }
+.wordmark span { font-weight: 400; }
+.primary { display: flex; align-items: center; gap: 32px; flex: 1; font-size: 15px; font-weight: 600; }
+.primary > a { padding: 12px 0; border-bottom: 2px solid transparent; }
+.primary a:hover, .site-footer a:hover { color: var(--accent); }
+.primary [aria-current=page] { border-color: var(--accent); color: var(--accent); }
+.profile, .auth-links { margin-left: auto; position: relative; }
+.auth-links { display: flex; align-items: center; gap: 24px; }
+.signup-link { background: #13171e; color: white; padding: 12px 20px; border-radius: 4px; }
+.profile-links { z-index: 20; position: absolute; right: 0; top: calc(100% + 12px); width: 280px; max-width: 100%; min-width: 220px; background: white; padding: 20px; border: 1px solid var(--line); box-shadow: 0 8px 28px #13171e14; display: grid; gap: 16px; }
+.account-email { overflow-wrap: anywhere; font-size: 13px; font-weight: 400; color: #535b68; }
+.menu-toggle { display: none; }
+.page-content { flex: 1; min-width: 0; }
+.page-content > main, .page-content > div > main { width: 100%; max-width: 1280px; margin: auto; padding: 64px 48px; min-height: 60vh; }
+.page-content main.max-w-md { max-width: 520px; }
+.page-content main.max-w-3xl { max-width: 960px; }
+.page-content main h1 { font-size: clamp(30px, 3.2vw, 46px); line-height: 1.15; letter-spacing: -1.4px; margin-bottom: 16px; }
+.page-content main h2 { letter-spacing: -.3px; }
+.page-content main > .rounded-2xl { border-radius: 8px; box-shadow: none; padding: 40px; }
+.site-footer { border-top: 1px solid var(--line); background: white; padding: 36px 48px; display: flex; align-items: center; gap: 36px; font-size: 14px; color: #535b68; }
+.site-footer .jc-badge { margin-left: auto; }
+.skip-link { position: absolute; z-index: 50; left: 16px; top: -80px; background: white; padding: 16px; }
+.skip-link:focus { top: 12px; }
+.jc-button { font: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 10px 18px; background: white; transition: background .15s; }
+.jc-button:hover:not(:disabled) { background: #eff6ff; }
+.jc-input { min-width: 0; max-width: 100%; }
+.jc-card { padding: 24px; background: white; border: 1px solid var(--line); border-radius: 8px; }
+.jc-badge { display: inline-block; border-radius: 4px; background: #eff6ff; color: #1e40af; padding: 6px 10px; font-size: 12px; }
+.jc-state { padding: 32px; margin: 24px 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; color: #535b68; }
+.jc-error { border-color: #dc2626; color: #991b1b; }
+.jc-loader { width: 16px; height: 16px; border: 3px solid #dbeafe; border-top-color: var(--accent); border-radius: 50%; }
+.shell-error { margin: 0 auto; width: min(100%,1280px); padding: 0 24px; }
+@media (max-width: 768px) {
+  .nav-row { padding: 20px 24px; flex-wrap: wrap; gap: 0; justify-content: space-between; }
+  .menu-toggle { display: inline-block; }
+  .primary { display: none; }
+  .primary.open { display: flex; width: 100%; flex: auto; align-items: stretch; flex-direction: column; gap: 8px; padding-top: 24px; }
+  .primary > a { padding: 12px 0; }
+  .profile, .auth-links { margin-left: 0; }
+  .profile-links { position: static; width: 100%; max-width: none; margin-top: 12px; box-shadow: none; }
+  .page-content > main, .page-content > div > main { padding: 40px 24px; }
+  .site-footer { padding: 32px 24px; flex-wrap: wrap; gap: 20px; }
+  .site-footer .jc-badge { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .page-content > main, .page-content > div > main { padding: 32px 20px; }
+  .page-content main > .rounded-2xl { padding: 20px; }
+  .page-content main h1 { overflow-wrap: anywhere; }
+}

@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { LoadingState, ErrorState } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getMe, getPreferences, logout, Preferences, UserProfile } from "@/lib/api";
+import { ApiError, getMe, getPreferences, Preferences, UserProfile } from "@/lib/api";
 
 export default function AppShellPage() {
   const router = useRouter();
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { setLoadError(""); setLoading(true); setAttempt(n => n + 1); };
   const [user, setUser] = useState<UserProfile | null>(null);
   const [prefs, setPrefs] = useState<Preferences | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,75 +30,29 @@ export default function AppShellPage() {
         setPrefs(userPrefs);
         setLoading(false);
       })
-      .catch(() => {
-        if (active) {
-          router.replace("/login");
-        }
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiError && err.status === 401) router.replace("/login");
+        else { setLoadError("We couldn’t load this page. Please try again."); setLoading(false); }
       });
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, attempt]);
 
-  async function handleSignOut() {
-    await logout();
-    router.push("/login");
-  }
+  if (loadError) return <main id="main-content" tabIndex={-1}><ErrorState message={loadError} onRetry={retry} /></main>;
 
   if (loading || !user || !prefs) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-slate-500">Checking session...</p>
+      <main id="main-content" tabIndex={-1} className="flex min-h-[55vh] items-center justify-center">
+        <LoadingState label="Checking session..." />
       </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className="text-lg font-bold text-slate-900">JobCopilot</span>
-            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
-              Internships
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/resumes"
-              className="text-sm font-medium text-slate-700 hover:text-indigo-600"
-            >
-              Resumes
-            </Link>
-            <Link
-              href="/internships"
-              className="text-sm font-medium text-slate-700 hover:text-indigo-600"
-            >
-              Internships
-            </Link>
-            <Link
-              href="/tracker"
-              className="text-sm font-medium text-slate-700 hover:text-indigo-600"
-            >
-              Application tracker
-            </Link>
-            <Link
-              href="/settings"
-              className="text-sm font-medium text-slate-700 hover:text-indigo-600"
-            >
-              Settings
-            </Link>
-            <span className="text-sm text-slate-600">{user.email}</span>
-            <button
-              onClick={handleSignOut}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-6 py-10">
+    <div className="min-h-[55vh] bg-slate-50">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-6 py-10">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-bold text-slate-900">

@@ -1,4 +1,5 @@
 "use client";
+import { Button, Input, ErrorState, LoadingState, EmptyState } from "@/components/ui";
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -77,6 +78,7 @@ export default function TrackerPage() {
 
   const loadBoard = useCallback(async () => {
     setError("");
+    setLoading(true);
     try {
       const [nextConfig, nextCards, nextResumes, nextSummary] = await Promise.all([
         getTrackerConfig(),
@@ -216,11 +218,11 @@ export default function TrackerPage() {
   }
 
   if (loading) {
-    return <main className="p-8 text-sm text-slate-600">Loading application tracker…</main>;
+    return <main id="main-content" tabIndex={-1} className="p-8 text-sm text-slate-600"><LoadingState label="Loading application tracker…" /></main>;
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-8">
+    <main id="main-content" tabIndex={-1} className="min-h-[55vh] bg-slate-50 px-5 py-8">
       <header className="mx-auto mb-6 flex max-w-[1600px] items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-indigo-600">M6 · Application tracker</p>
@@ -237,11 +239,7 @@ export default function TrackerPage() {
       </header>
 
       <div className="mx-auto max-w-[1600px] space-y-5">
-        {error && (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
+        {error && <ErrorState message={error} onRetry={() => void loadBoard()} />}
 
         {summary && (
           <section aria-label="Application summary" className="space-y-3">
@@ -273,7 +271,7 @@ export default function TrackerPage() {
           <form onSubmit={addManualCard} className="mt-4 grid gap-3 md:grid-cols-3">
             <label className="text-sm">
               Job title
-              <input
+              <Input
                 required
                 maxLength={200}
                 value={manualCard.title}
@@ -285,7 +283,7 @@ export default function TrackerPage() {
             </label>
             <label className="text-sm">
               Company
-              <input
+              <Input
                 required
                 maxLength={200}
                 value={manualCard.company}
@@ -297,7 +295,7 @@ export default function TrackerPage() {
             </label>
             <label className="text-sm">
               Location
-              <input
+              <Input
                 required
                 maxLength={200}
                 value={manualCard.location}
@@ -309,7 +307,7 @@ export default function TrackerPage() {
             </label>
             <label className="text-sm">
               Deadline
-              <input
+              <Input
                 maxLength={100}
                 value={manualCard.deadline ?? ""}
                 onChange={(event) =>
@@ -320,7 +318,7 @@ export default function TrackerPage() {
             </label>
             <label className="text-sm">
               Original posting URL
-              <input
+              <Input
                 type="url"
                 maxLength={1000}
                 value={manualCard.url ?? ""}
@@ -361,16 +359,17 @@ export default function TrackerPage() {
                 className="mt-1 block w-full rounded border border-slate-300 p-2"
               />
             </label>
-            <button
+            <Button
               type="submit"
               disabled={busy}
               className="w-fit rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
               Add card
-            </button>
+            </Button>
           </form>
         </details>
 
+        {!error && cards.length === 0 && <EmptyState>No applications yet. Save an internship or add a role to get started.</EmptyState>}
         <section
           aria-label="Application board"
           className="grid auto-cols-[minmax(260px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-4"

@@ -1,4 +1,5 @@
 "use client";
+import { Button, Input, ErrorState, LoadingState } from "@/components/ui";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -38,21 +39,14 @@ function LoginForm() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-[55vh] max-w-md flex-col justify-center px-6 py-12">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-bold text-slate-900">Sign in to JobCopilot</h1>
         <p className="mt-1 text-sm text-slate-600">
           Human-in-the-loop internship search
         </p>
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
+        {error && <ErrorState message={error} onRetry={() => document.querySelector("form")?.requestSubmit()} />}
 
         <a
           href={googleLoginUrl()}
@@ -72,7 +66,7 @@ function LoginForm() {
             <label htmlFor="email" className="block text-sm font-medium text-slate-700">
               Email
             </label>
-            <input
+            <Input
               id="email"
               type="email"
               required
@@ -86,7 +80,7 @@ function LoginForm() {
             <label htmlFor="password" className="block text-sm font-medium text-slate-700">
               Password
             </label>
-            <input
+            <Input
               id="password"
               type="password"
               required
@@ -95,13 +89,13 @@ function LoginForm() {
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
             />
           </div>
-          <button
+          <Button
             type="submit"
             disabled={submitting}
             className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             {submitting ? "Signing in..." : "Sign in"}
-          </button>
+          </Button>
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-600">
@@ -117,7 +111,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Loading...</div>}>
+    <Suspense fallback={<LoadingState label="Loading sign in…" />}>
       <LoginForm />
     </Suspense>
   );

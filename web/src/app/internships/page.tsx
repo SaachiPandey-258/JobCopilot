@@ -1,4 +1,5 @@
 "use client";
+import { Button, Input, LoadingState, EmptyState, ErrorState } from "@/components/ui";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -27,6 +28,7 @@ interface ReviewedDraft {
 }
 
 export default function InternshipsPage() {
+  const [loading, setLoading] = useState(true);
   const [postings, setPostings] = useState<Internship[]>([]);
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [trackerCards, setTrackerCards] = useState<TrackerCard[]>([]);
@@ -49,9 +51,11 @@ export default function InternshipsPage() {
 
   const loadPostings = useCallback(() => {
     setError("");
+    setLoading(true);
     listInternships({ savedOnly, includeHidden })
       .then(setPostings)
-      .catch((err: Error) => setError(err.message));
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false));
   }, [includeHidden, savedOnly]);
 
   useEffect(() => {
@@ -213,7 +217,7 @@ export default function InternshipsPage() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-6 py-10">
+    <main id="main-content" tabIndex={-1} className="mx-auto min-h-[55vh] max-w-5xl px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold text-indigo-600">Grounded fit evidence and drafts</p>
@@ -226,10 +230,10 @@ export default function InternshipsPage() {
           Application tracker
         </Link>
       </div>
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <ErrorState message={error} onRetry={loadPostings} />}
       <div className="mb-5 flex flex-wrap gap-5 text-sm text-slate-700">
         <label className="flex items-center gap-2">
-          <input
+          <Input
             type="checkbox"
             checked={savedOnly}
             onChange={(event) => setSavedOnly(event.target.checked)}
@@ -237,7 +241,7 @@ export default function InternshipsPage() {
           Saved only
         </label>
         <label className="flex items-center gap-2">
-          <input
+          <Input
             type="checkbox"
             checked={includeHidden}
             onChange={(event) => setIncludeHidden(event.target.checked)}
@@ -261,10 +265,11 @@ export default function InternshipsPage() {
           </select>
         </label>
       </div>
-      {postings.length === 0 && !error && (
-        <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+      {loading && <LoadingState label="Finding internships…" />}
+      {!loading && postings.length === 0 && !error && (
+        <EmptyState>
           No internships match these filters yet.
-        </p>
+        </EmptyState>
       )}
       <div className="grid gap-4">
         {postings.map((posting) => (
@@ -305,7 +310,7 @@ export default function InternshipsPage() {
               </a>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
                 disabled={
                   busyId === posting.id ||
@@ -317,8 +322,8 @@ export default function InternshipsPage() {
                 {posting.tracker_status && posting.tracker_status !== "Saved"
                   ? `In tracker: ${posting.tracker_status}`
                   : "Mark applied"}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={busyId === posting.id}
                 aria-pressed={posting.saved}
@@ -326,8 +331,8 @@ export default function InternshipsPage() {
                 className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50"
               >
                 {posting.saved ? "Unsave" : "Save"}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={busyId === posting.id}
                 aria-pressed={posting.hidden}
@@ -335,8 +340,8 @@ export default function InternshipsPage() {
                 className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50"
               >
                 {posting.hidden ? "Unhide" : "Hide"}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={busyId === posting.id}
                 aria-pressed={posting.feedback === "relevant"}
@@ -348,8 +353,8 @@ export default function InternshipsPage() {
                 className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50"
               >
                 Relevant
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={busyId === posting.id}
                 aria-pressed={posting.feedback === "not_relevant"}
@@ -361,15 +366,15 @@ export default function InternshipsPage() {
                 className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50"
               >
                 Not relevant
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={evidenceLoadingId === posting.id}
                 onClick={() => loadEvidence(posting)}
                 className="rounded-md border border-indigo-300 px-3 py-1.5 text-sm disabled:opacity-50"
               >
                 {evidenceLoadingId === posting.id ? "Finding evidence..." : "Show resume evidence"}
-              </button>
+              </Button>
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 Resume for draft
                 <select
@@ -400,7 +405,7 @@ export default function InternshipsPage() {
                   ))}
                 </select>
               </label>
-              <button
+              <Button
                 type="button"
                 disabled={
                   draftBusyId === posting.id ||
@@ -412,7 +417,7 @@ export default function InternshipsPage() {
                 className="rounded-md border border-indigo-300 px-3 py-1.5 text-sm disabled:opacity-50"
               >
                 {draftBusyId === posting.id ? "Drafting..." : "Draft fit note"}
-              </button>
+              </Button>
             </div>
             {resumes.length === 0 && (
               <p className="mt-2 text-sm text-slate-600">
@@ -486,7 +491,7 @@ export default function InternshipsPage() {
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <button
+                  <Button
                     type="button"
                     disabled={
                       draftBusyId === posting.id ||
@@ -496,7 +501,7 @@ export default function InternshipsPage() {
                     className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
                   >
                     {draftBusyId === posting.id ? "Saving..." : "I reviewed this — attach to tracker"}
-                  </button>
+                  </Button>
                   {draftSavedId === posting.id && (
                     <p role="status" className="text-sm text-green-700">
                       Reviewed draft attached to your tracker card.

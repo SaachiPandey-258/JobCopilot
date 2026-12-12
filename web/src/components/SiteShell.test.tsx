@@ -1,0 +1,34 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { SiteShell } from "./SiteShell";
+import { getMe, logout } from "@/lib/api";
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ usePathname: () => "/internships", useRouter: () => ({ push }) }));
+vi.mock("@/lib/api", () => ({ getMe: vi.fn(), logout: vi.fn() }));
+beforeEach(() => { vi.clearAllMocks(); vi.mocked(getMe).mockRejectedValue(new Error()); });
+it("exposes signed-out navigation, active page, skip link and footer", async () => {
+  render(<SiteShell><main id="main-content">Content</main></SiteShell>);
+  expect(screen.getByText("Log in")).toHaveAttribute("href", "/login");
+  expect(screen.getByText("Internships")).toHaveAttribute("aria-current", "page");
+  expect(screen.getByText("Skip to main content")).toHaveAttribute("href", "#main-content");
+  expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  const menu = screen.getByRole("button", { name: "Menu" });
+  fireEvent.click(menu);
+  expect(menu).toHaveAttribute("aria-expanded", "true");
+  fireEvent.keyDown(menu, { key: "Escape" });
+  expect(menu).toHaveAttribute("aria-expanded", "false");
+  expect(menu).toHaveFocus();
+});
+it("reports sign-out failure, permits retry and waits for success", async () => {
+  vi.mocked(getMe).mockResolvedValue({ email: "demo@example.com" } as Awaited<ReturnType<typeof getMe>>);
+  let finish!: () => void;
+  vi.mocked(logout).mockRejectedValueOnce(new Error()).mockImplementationOnce(() => new Promise(done => { finish = done; }));
+  render(<SiteShell>Content</SiteShell>);
+  fireEvent.click(await screen.findByText("Your account"));
+  fireEvent.click(screen.getByText("Sign out"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("couldn’t sign you out");
+  fireEvent.click(screen.getByText("Retry"));
+  expect(screen.getByText("Signing out…")).toBeDisabled();
+  finish();
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
+});

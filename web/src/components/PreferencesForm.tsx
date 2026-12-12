@@ -1,4 +1,5 @@
 "use client";
+import { Button, Input, ErrorState } from "./ui";
 
 import { FormEvent, useMemo, useState } from "react";
 import { OnboardingMetadata, Preferences } from "@/lib/api";
@@ -118,14 +119,7 @@ export function PreferencesForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorState message={error} onRetry={() => document.querySelector("form")?.requestSubmit()} />}
 
       {/* 1. Skills */}
       <section>
@@ -141,20 +135,20 @@ export function PreferencesForm({
               className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"
             >
               {skill}
-              <button
+              <Button
                 type="button"
                 aria-label={`Remove ${skill}`}
                 onClick={() => removeSkill(skill)}
                 className="text-indigo-500 hover:text-indigo-900"
               >
                 ×
-              </button>
+              </Button>
             </span>
           ))}
         </div>
 
         <div className="mt-3 flex gap-2">
-          <input
+          <Input
             type="text"
             aria-label="Search skills"
             placeholder="Type a skill (e.g. Python, JS, Figma)..."
@@ -173,26 +167,26 @@ export function PreferencesForm({
             className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
           />
           {skillQuery.trim() && (
-            <button
+            <Button
               type="button"
               onClick={() => addSkill(skillQuery)}
               className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Add &ldquo;{skillQuery.trim()}&rdquo;
-            </button>
+            </Button>
           )}
         </div>
 
         <div className="mt-2 flex flex-wrap gap-1.5">
           {filteredSkills.map((entry) => (
-            <button
+            <Button
               key={entry.name}
               type="button"
               onClick={() => addSkill(entry.name)}
               className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 hover:border-indigo-300 hover:bg-indigo-50"
             >
               + {entry.name}
-            </button>
+            </Button>
           ))}
         </div>
       </section>
@@ -207,7 +201,7 @@ export function PreferencesForm({
           {metadata.roles.map((role) => {
             const active = roles.includes(role);
             return (
-              <button
+              <Button
                 key={role}
                 type="button"
                 aria-pressed={active}
@@ -219,7 +213,7 @@ export function PreferencesForm({
                 }`}
               >
                 {role}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -232,7 +226,7 @@ export function PreferencesForm({
           {metadata.locations.map((loc) => {
             const active = locations.includes(loc);
             return (
-              <button
+              <Button
                 key={loc}
                 type="button"
                 aria-pressed={active}
@@ -244,13 +238,13 @@ export function PreferencesForm({
                 }`}
               >
                 {loc}
-              </button>
+              </Button>
             );
           })}
         </div>
 
         <div className="mt-3 flex gap-2">
-          <input
+          <Input
             type="text"
             aria-label="Add custom city"
             placeholder="Add another city..."
@@ -258,18 +252,18 @@ export function PreferencesForm({
             onChange={(e) => setCustomLocation(e.target.value)}
             className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
           />
-          <button
+          <Button
             type="button"
             onClick={addCustomLocation}
             className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             Add city
-          </button>
+          </Button>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-6">
           <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
+            <Input
               type="checkbox"
               checked={openToRemote}
               onChange={(e) => setOpenToRemote(e.target.checked)}
@@ -278,7 +272,7 @@ export function PreferencesForm({
             Open to Remote
           </label>
           <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
+            <Input
               type="checkbox"
               checked={openToRelocate}
               onChange={(e) => setOpenToRelocate(e.target.checked)}
@@ -298,7 +292,7 @@ export function PreferencesForm({
           >
             Minimum monthly stipend (INR)
           </label>
-          <input
+          <Input
             id="min-stipend"
             type="number"
             min={0}
@@ -309,7 +303,7 @@ export function PreferencesForm({
             className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
           />
           <label className="mt-2.5 flex items-center gap-2 text-xs text-slate-600">
-            <input
+            <Input
               type="checkbox"
               checked={includeUndisclosed}
               onChange={(e) => setIncludeUndisclosed(e.target.checked)}
@@ -326,7 +320,7 @@ export function PreferencesForm({
           >
             Graduation year (optional)
           </label>
-          <input
+          <Input
             id="grad-year"
             type="number"
             min={2020}
@@ -339,13 +333,13 @@ export function PreferencesForm({
         </div>
       </section>
 
-      <button
+      <Button
         type="submit"
         disabled={saving}
         className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
       >
         {saving ? "Saving..." : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

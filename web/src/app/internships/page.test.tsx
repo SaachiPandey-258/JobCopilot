@@ -56,6 +56,17 @@ const posting: Internship = {
 };
 
 describe("InternshipsPage", () => {
+  it("shows loading until an empty feed has actually arrived", async () => {
+    let resolve!: (items: Internship[]) => void;
+    vi.mocked(listInternships).mockReturnValueOnce(new Promise(done => { resolve = done; }));
+    render(<InternshipsPage />);
+    expect(screen.getByText("Finding internships…")).toBeInTheDocument();
+    expect(screen.queryByText("No internships match these filters yet.")).not.toBeInTheDocument();
+    resolve([]);
+    await screen.findByText("No internships match these filters yet.");
+    expect(screen.queryByText("Finding internships…")).not.toBeInTheDocument();
+  });
+
   beforeEach(() => {
     vi.mocked(attachAgentDraft).mockReset();
     vi.mocked(createTrackerCardFromInternship).mockReset();

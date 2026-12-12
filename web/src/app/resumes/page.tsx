@@ -1,6 +1,8 @@
 "use client";
+import { Button, Input } from "@/components/ui";
 
 import Link from "next/link";
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
@@ -19,6 +21,9 @@ import {
 
 export default function ResumesPage() {
   const router = useRouter();
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { setLoadError(""); setLoading(true); setAttempt(n => n + 1); };
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
   const [defaultResumeId, setDefaultResumeId] = useState<string>("");
@@ -72,13 +77,15 @@ export default function ResumesPage() {
         }
         setLoading(false);
       })
-      .catch(() => {
-        if (active) router.replace("/login");
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiError && err.status === 401) router.replace("/login");
+        else { setLoadError("We couldn’t load this page. Please try again."); setLoading(false); }
       });
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, attempt]);
 
   async function handleUpload(e: FormEvent) {
     e.preventDefault();
@@ -175,10 +182,12 @@ export default function ResumesPage() {
     }
   }
 
+  if (loadError) return <main id="main-content" tabIndex={-1}><ErrorState message={loadError} onRetry={retry} /></main>;
+
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-slate-500">Loading resumes...</p>
+      <main id="main-content" tabIndex={-1} className="flex min-h-[55vh] items-center justify-center">
+        <LoadingState label="Loading resumes..." />
       </main>
     );
   }
@@ -186,7 +195,7 @@ export default function ResumesPage() {
   const selectedResume = resumes.find((r) => r.id === selectedId) ?? null;
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-6 py-10">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl space-y-8 px-6 py-10">
       <div className="flex items-center justify-between">
         <div>
           <Link href="/app" className="text-sm font-medium text-indigo-600 hover:underline">
@@ -196,14 +205,7 @@ export default function ResumesPage() {
         </div>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorState message={error} onRetry={retry} />}
       {notice && (
         <div
           role="status"
@@ -221,7 +223,7 @@ export default function ResumesPage() {
           after parsing. Only parsed text and structured sections are stored.
         </p>
         <form onSubmit={handleUpload} className="mt-4 grid gap-4 sm:grid-cols-3">
-          <input
+          <Input
             type="text"
             aria-label="Resume label"
             placeholder="Label (e.g. Backend Resume)"
@@ -229,23 +231,24 @@ export default function ResumesPage() {
             onChange={(e) => setUploadLabel(e.target.value)}
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
-          <input
+          <Input
             type="file"
             aria-label="Resume file"
             accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
             className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-700"
           />
-          <button
+          <Button
             type="submit"
             disabled={uploading}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             {uploading ? "Parsing..." : "Upload & parse"}
-          </button>
+          </Button>
         </form>
       </section>
 
+      {resumes.length === 0 && <EmptyState>Upload a resume to review your experience and skills.</EmptyState>}
       {/* Resumes list + Review Editor */}
       {resumes.length > 0 && (
         <div className="grid gap-6 lg:grid-cols-3">
@@ -263,13 +266,13 @@ export default function ResumesPage() {
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => loadEditor(r)}
                     className="text-left font-medium text-slate-900 hover:underline"
                   >
                     {r.label}
-                  </button>
+                  </Button>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                       r.status === "reviewed"
@@ -283,13 +286,13 @@ export default function ResumesPage() {
                 <p className="mt-1 text-xs text-slate-500">
                   {r.evidence_items.length} evidence items · {r.parse_method}
                 </p>
-                <button
+                <Button
                   type="button"
                   onClick={() => handleDelete(r.id)}
                   className="mt-2 text-xs text-red-600 hover:underline"
                 >
                   Delete
-                </button>
+                </Button>
               </div>
             ))}
           </aside>
@@ -302,7 +305,7 @@ export default function ResumesPage() {
               <form onSubmit={handleSaveReview} className="mt-4 space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">Label</label>
-                  <input
+                  <Input
                     type="text"
                     required
                     value={editLabel}
@@ -323,7 +326,7 @@ export default function ResumesPage() {
                   <label className="block text-xs font-semibold text-slate-700">
                     Skills (comma-separated, normalized on save)
                   </label>
-                  <input
+                  <Input
                     type="text"
                     value={editSkills}
                     onChange={(e) => setEditSkills(e.target.value)}
@@ -363,13 +366,13 @@ export default function ResumesPage() {
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
-                <button
+                <Button
                   type="submit"
                   disabled={savingReview}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {savingReview ? "Saving..." : "Save review & generate evidence"}
-                </button>
+                </Button>
               </form>
             </section>
           )}
@@ -423,13 +426,13 @@ export default function ResumesPage() {
               </div>
             ))}
 
-            <button
+            <Button
               type="submit"
               disabled={savingMap}
               className="rounded-lg border border-indigo-600 px-4 py-2 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
             >
               {savingMap ? "Saving..." : "Save role mapping"}
-            </button>
+            </Button>
           </form>
         </section>
       )}

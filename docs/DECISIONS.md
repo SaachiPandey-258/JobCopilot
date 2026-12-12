@@ -107,3 +107,11 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Why:** The workflow assists with drafting while keeping the user in control and grounding every saved claim in inspected resume evidence. Exact normalized excerpts and source chunk IDs make grounding testable, including after user edits.
 - **Limits and privacy:** Posting text, redacted resume evidence, and prior model proposals are delimited as untrusted in each prompt. Personal identifiers are redacted before hosted calls and resume content is never logged. Step, estimated-token, output-token, timeout, and persistent UTC user/global daily-call limits are enforced. The content-hash cache is user-scoped; failed/cap-limited runs are not cacheable.
 - **Evaluation:** `eval/evaluate_m8.py` scores 10 successful synthetic recorded postings and excludes one failed fixture. It reports a 10% unsupported-claim rate and 100% evidence requirement coverage. This small synthetic check validates the verifier path only; it is not a real-user quality estimate. Tests make no live HTTP or LLM calls.
+
+## ADR-016 · Desktop website design
+
+- U1, 13 December 2026. This is a desktop-first website, not a mobile app.
+- Prioritize typography, spacing and navigation at 1280px and larger. Adapt the layout at 768px with a keyboard-accessible collapsed menu. At 390px ensure usable controls and no document overflow. No bottom tab bar.
+- Keep the desktop Kanban board. Horizontal scrolling is acceptable on narrow screens.
+- Use an original text wordmark, system fonts, white and neutral surfaces, and one blue accent. No external brand assets, fonts, icons or imagery are included.
+- Use shared loading, error with Retry, and empty states. Keep API contracts unchanged.

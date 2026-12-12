@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { LoadingState, ErrorState } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PreferencesForm } from "@/components/PreferencesForm";
 import {
+  ApiError,
   getMe,
   getOnboardingMetadata,
   getPreferences,
@@ -15,6 +17,9 @@ import {
 
 export default function SettingsPage() {
   const router = useRouter();
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { setLoadError(""); setLoading(true); setAttempt(n => n + 1); };
   const [metadata, setMetadata] = useState<OnboardingMetadata | null>(null);
   const [initial, setInitial] = useState<Preferences | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -29,24 +34,28 @@ export default function SettingsPage() {
         setInitial(prefs);
         setLoading(false);
       })
-      .catch(() => {
-        if (active) router.replace("/login");
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiError && err.status === 401) router.replace("/login");
+        else { setLoadError("We couldn’t load this page. Please try again."); setLoading(false); }
       });
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, attempt]);
+
+  if (loadError) return <main id="main-content" tabIndex={-1}><ErrorState message={loadError} onRetry={retry} /></main>;
 
   if (loading || !metadata || !initial) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-slate-500">Loading settings...</p>
+      <main id="main-content" tabIndex={-1} className="flex min-h-[55vh] items-center justify-center">
+        <LoadingState label="Loading settings..." />
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-6 py-12">
       <div className="mb-4">
         <Link href="/app" className="text-sm font-medium text-indigo-600 hover:underline">
           ← Back to dashboard

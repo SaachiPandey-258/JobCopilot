@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-6 py-16 text-center">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-[55vh] max-w-4xl flex-col items-center justify-center px-6 py-16 text-center">
       <span className="mb-4 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-700">
         Internships Only · Human-in-the-Loop
       </span>
