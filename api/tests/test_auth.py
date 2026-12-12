@@ -187,7 +187,11 @@ def test_cookie_secure_flag_env_configurable(
     monkeypatch.setattr(settings, "cookie_secure", True)
     resp = client.post(
         "/auth/signup",
-        json={"name": "Secure User", "email": "secure@example.com", "password": "strongpassword123"},
+        json={
+            "name": "Secure User",
+            "email": "secure@example.com",
+            "password": "strongpassword123",
+        },
     )
     assert resp.status_code == 201
     set_cookies = resp.headers.get_list("set-cookie")
@@ -405,7 +409,11 @@ def test_google_oidc_pkce_state_nonce_and_no_silent_merge(
     client.cookies.clear()
     client.post(
         "/auth/signup",
-        json={"name": "Pass User", "email": "existing@example.com", "password": "strongpassword123"},
+        json={
+            "name": "Pass User",
+            "email": "existing@example.com",
+            "password": "strongpassword123",
+        },
     )
     client.cookies.clear()
 
@@ -429,7 +437,9 @@ def test_google_oidc_pkce_state_nonce_and_no_silent_merge(
 
     async def check_not_merged() -> None:
         async with session_factory() as db:
-            u = (await db.execute(select(User).where(User.email == "existing@example.com"))).scalar_one()
+            u = (
+                await db.execute(select(User).where(User.email == "existing@example.com"))
+            ).scalar_one()
             assert u.google_sub is None
 
     asyncio.run(check_not_merged())

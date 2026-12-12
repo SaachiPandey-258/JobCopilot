@@ -28,7 +28,10 @@ def _find_seed_dir() -> Path:
 def load_skills_vocabulary() -> list[SkillEntry]:
     """Load seeded skills vocabulary from JSON."""
     raw = json.loads((_find_seed_dir() / "skills_vocabulary.json").read_text(encoding="utf-8"))
-    return [SkillEntry(name=str(item["name"]), aliases=list(item.get("aliases", []))) for item in raw]
+    return [
+        SkillEntry(name=str(item["name"]), aliases=list(item.get("aliases", [])))
+        for item in raw
+    ]
 
 
 @lru_cache(maxsize=1)
