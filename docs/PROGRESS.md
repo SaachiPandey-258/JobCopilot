@@ -142,3 +142,15 @@
 
 - Retry buttons explicitly avoid implicit form submission. A regression test checks that a form is submitted once per Retry click.
 - CI passed on implementation/test revision ea8553c, including all nine Playwright tests. Run https://github.com/SaachiPandey-258/JobCopilot/actions/runs/49027158821. The first UI run caught a test locator tied to the changing Menu/Close label. The corrected test retains trigger identity and verifies keyboard open, Escape, focus return and overflow.
+
+## R1 · Shell, home and internship browsing
+
+- R1–R4 replace the former U2–U4 plan. This pass implements R1 only.
+- Shared sticky navigation with avatar dropdown, one header geometry, neutral styling and primary-button accent. Removed duplicate page navigation.
+- Useful signed-in home with search, six compact matches, a small application summary and a resume upload prompt.
+- Aligned internship search and filters, sorting, result count and compact cards with icon actions. Existing detail workflows remain accessible behind a keyboard-accessible card action while R2/R3 await authorization.
+- Diagnosed the reported empty feed. Only two internships matched Mumbai under the old location gate, and both had been hidden. Stipend did not exclude them because undisclosed amounts were permitted. See UI_AUDIT.md for exact counts.
+- Preferences now influence rank. Explicit Hide and browser filters remain user-controlled. Counts and one-click restoration explain exclusions.
+- Preserved existing regression coverage while updating tests for changed navigation and copy. Added ranking, filtering, sorting, home, keyboard panel and shared-header coverage.
+- Local make check passed with 109 API tests and 20 Vitest tests, lint, typecheck and build. CI runs all 12 Playwright tests on draft PR #1.
+- Captured 1280px and 768px review screenshots, tablet navigation and one 390px usability check. No real resumes or credentials were added.

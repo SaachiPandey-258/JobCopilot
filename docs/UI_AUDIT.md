@@ -108,3 +108,36 @@ Full pages at a 900px initial viewport height. All content uses synthetic accoun
 | internships | [Desktop](u1/internships-1280.jpg) | [Tablet](u1/internships-768.jpg) |
 
 [Expanded tablet navigation](u1/navigation-768.jpg) · [390px usability check](u1/no-breakage-390.jpg)
+
+## R1 · Shell, home and internship browsing
+
+R1 replaces the earlier U2–U4 design plan. The sticky shared navbar, avatar dropdown and neutral surfaces now apply across routes. Removed duplicate Dashboard and Application tracker header links. Home shows search, six compact matches, a tracker summary and an upload prompt when no resume exists. Internship cards contain only role, company, location, stipend, duration, match percentage and Save/Hide icons. Card activation opens the existing detail workflows, with keyboard focus management, behind a click. No technical ranking reasons, source badges or IDs appear on the cards.
+
+The detail rubric and one-click note redesign are R2. Automatic resume usage and structured editing, including the removal of the backend review gate, remain R3. Those stages have not been started.
+
+### Exact empty-feed diagnosis
+
+Read-only inspection of the local development database on 13 December 2026 found 540 stored postings, of which 24 were classified as internships. For the account with Product Management, Mumbai and a ₹15,000 minimum, remote and relocation were disabled and undisclosed stipends were allowed.
+
+- The old location rule admitted only two Mumbai internships, Sales Operations (Intern) and HR Recruitment (Intern). Both were already hidden by that account. Consequently the old default feed returned zero.
+- None of the 24 internships had a disclosed stipend or numeric amount. The ₹15,000 preference did not exclude them because unknown stipends were allowed.
+- Product Management influenced semantic ranking. It was not an exact title filter. Two available internship titles contained “Product”, both outside Mumbai.
+
+R1 preserves Hide and ranks across locations and stipends. It shows how many rows are outside the saved preferences and offers a preferred-only view with one-click restoration. The hidden count has its own Show hidden control. Selecting an explicit stipend filter explains that only stated amounts can meet it. With ₹15,000 explicitly selected in the browser, the current dataset correctly reports that stipend excludes 24 of 24, with Relax filters.
+
+A synthetic account set to Product Management, Mumbai, no remote and ₹15,000 returned 24 internships, with 22 outside location preferences. Existing user preferences, hidden actions and tracker data were not altered.
+
+### Screenshots
+
+Screenshots use the real local posting dataset and a synthetic account through a temporary loopback API with hosted generation disabled. Full pages have a 900px initial viewport height. There was no document overflow at either primary width or the 390px usability check.
+
+| View | 1280px | 768px |
+|---|---|---|
+| home | [Desktop](r1/home-1280.jpg) | [Tablet](r1/home-768.jpg) |
+| internships | [Desktop](r1/internships-1280.jpg) | [Tablet](r1/internships-768.jpg) |
+| empty-filter | [Desktop](r1/empty-filter-1280.jpg) | [Tablet](r1/empty-filter-768.jpg) |
+| tracker | [Desktop](r1/tracker-1280.jpg) | [Tablet](r1/tracker-768.jpg) |
+| resumes | [Desktop](r1/resumes-1280.jpg) | [Tablet](r1/resumes-768.jpg) |
+| settings | [Desktop](r1/settings-1280.jpg) | [Tablet](r1/settings-768.jpg) |
+
+[Expanded tablet menu](r1/navigation-768.jpg) · [390px usability check](r1/no-breakage-390.jpg)

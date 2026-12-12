@@ -115,3 +115,15 @@ This log records key technical decisions, alternatives considered, and rationale
 - Keep the desktop Kanban board. Horizontal scrolling is acceptable on narrow screens.
 - Use an original text wordmark, system fonts, white and neutral surfaces, and one blue accent. No external brand assets, fonts, icons or imagery are included.
 - Use shared loading, error with Retry, and empty states. Keep API contracts unchanged.
+
+## ADR-017 · R1 browsing and preference ranking
+
+13 December 2026. R1–R4 supersede the former U2–U4 redesign stages. Implement and pause after each stage. R1 covers the shell, signed-in home and internship browsing. The deterministic resume rubric and note workflow belong to R2, resume schema and review-gate removal to R3, and tracker changes to R4.
+
+Use white and near-black, grey borders and grey badges. Reserve the accent for the primary action and active navigation indicator. The shared sticky navbar uses an 80px desktop header and 72px tablet header on every route, with one content grid. Desktop remains primary.
+
+Preferences rank internships rather than excluding them. Existing skill and semantic similarity form the base score. Multiply it by 0.8 + 0.1 for a location preference match + 0.1 for a stipend preference match. Location matching preserves relocation and remote choices. Unknown stipends match only when the user permits undisclosed stipends. These choices affect rank and the optional preferred-only view. The score remains an ordering signal, not a probability of success.
+
+Keep Hide as an explicit exclusion and preserve per-user actions. Show the hidden count with a reversible Show hidden control. Browser filters are explicit and use the entire authorized list of internships, including hidden rows returned with the existing include_hidden option. The optional matches_preferences response field is additive. Existing response fields and action contracts remain intact. The standalone strict matching mode remains tested for comparison with the previous behavior.
+
+Search includes title, company and description. Role and location are exact user-selected values from the available posting set. An explicit stipend minimum requires a known amount. Empty-state diagnosis reports the largest independent exclusion count from the visible base set, with a single reset. Ties use the filter order. No hosted model or external ingestion is required for browsing.
