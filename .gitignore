@@ -13,6 +13,8 @@ node_modules/
 web/.next/
 web/out/
 web/coverage/
+web/next-env.d.ts
+*.tsbuildinfo
 .turbo/
 
 # Environment & secrets
