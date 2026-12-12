@@ -286,3 +286,10 @@ body, .site, .page-content { background: #fff; color: #181818; }
 .privacy-page h2 { font-size: 18px; margin: 28px 0 6px; }
 .privacy-page ul { padding-left: 20px; }
 .site-footer a[href="/privacy"] { margin-left: auto; font-size: 14px; }
+
+/* Fix: header and form buttons must always show their text */
+.page-content a.signup-link, .site-header a.signup-link { background: #13171e; color: #fff; }
+.auth-submit { width: 100%; min-height: 44px; color: #fff; }
+.primary-button { color: #fff; }
+.home-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 24px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: #111; font-weight: 600; }
+.page-content a.home-cta-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
