@@ -13,6 +13,9 @@ from app.onboarding.vocabulary import load_skills_vocabulary, normalize_skills
 NEGATIVE_INTERNSHIP_TITLE_PATTERNS = (
     re.compile(r"\binternship\s+program\s+lead\b", re.I),
     re.compile(r"\bcampus\s+recruiter\b", re.I),
+    re.compile(
+        r"\bgraduate\s+program(?:me)?\s+(?:manager|lead|coordinator|director|owner)\b", re.I
+    ),
 )
 POSITIVE_INTERNSHIP_TITLE_PATTERNS = (
     re.compile(r"\bintern(?:ship)?s?\b", re.I),
@@ -23,6 +26,9 @@ POSITIVE_INTERNSHIP_TITLE_PATTERNS = (
     re.compile(r"\bresearch\s+intern\b", re.I),
     re.compile(r"\bfresher\b", re.I),
     re.compile(r"\bearly\s+career\b", re.I),
+    re.compile(r"\bgraduate\s+(?:program(?:me)?|scheme)\b", re.I),
+    re.compile(r"\bsummer\s+associate\b", re.I),
+    re.compile(r"\bworking\s+student\b", re.I),
 )
 REQUIREMENT_PATTERN = re.compile(
     r"\b(requirement|requirements|must|required|should|preferred)\b",
