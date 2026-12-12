@@ -46,8 +46,12 @@ def is_internship(title: str, description: str) -> bool:
     return bool(INTERNSHIP_PATTERN.search(combined))
 
 
-def dedupe_hash(source: str, source_id: str) -> str:
-    return hashlib.sha256(f"{source}:{source_id}".encode()).hexdigest()
+def dedupe_hash(company: str, title: str, location: str) -> str:
+    normalized = "|".join(
+        re.sub(r"\W+", " ", value.strip().lower()).strip()
+        for value in (company, title, location)
+    )
+    return hashlib.sha256(normalized.encode()).hexdigest()
 
 
 def extract_stipend(description: str) -> tuple[int | None, bool]:
@@ -129,7 +133,7 @@ async def extract_internship(
         or not rules.skills
     )
     if not required_missing or not llm.is_external:
-        return rules, "rules", dedupe_hash(source, source_id)
+        return rules, "rules", dedupe_hash(rules.company, rules.title, rules.location)
 
     system_prompt = (
         "You extract structured internship requirements. "
@@ -152,7 +156,7 @@ async def extract_internship(
         user_id=f"internship:{source}:{source_id}",
     )
     if llm_result is None:
-        return rules, "rules", dedupe_hash(source, source_id)
+        return rules, "rules", dedupe_hash(rules.company, rules.title, rules.location)
 
     llm_result.company = llm_result.company or rules.company
     llm_result.title = llm_result.title or rules.title
@@ -163,4 +167,4 @@ async def extract_internship(
     llm_result.stipend_inr_month = rules.stipend_inr_month
     llm_result.stipend_disclosed = rules.stipend_disclosed
     llm_result.remote = rules.remote or llm_result.remote
-    return llm_result, "llm", dedupe_hash(source, source_id)
+    return llm_result, "llm", dedupe_hash(llm_result.company, llm_result.title, llm_result.location)

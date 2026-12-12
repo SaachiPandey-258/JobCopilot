@@ -20,7 +20,12 @@
 - [x] Added the M4 internship migration, ORM model, API schemas, and public ATS normalization foundations.
 - [x] Added exact-host SSRF validation for Greenhouse and Lever with recorded-fixture-only tests.
 - [x] Added rules-first internship detection, requirement/skill extraction, explicit-INR stipend handling, and untrusted job-description LLM prompts.
-- [x] API verification is green with 28 tests; next: complete API/list UI wiring, add web validation, and run migration 0005.
+- [x] Added canonical company/title/location deduplication and the `/internships` protected list UI.
+- [x] Generated 20-row `eval/m4_postings_labelling.csv` with labelling instructions.
+- [x] Applied migration `0005` locally and verified it against PostgreSQL.
+- [x] `make check` is green: Ruff, mypy, 28 API tests, ESLint, TypeScript, 4 Web Vitest tests, and Web build.
+- [x] `make e2e` is green: 2 Playwright Chromium tests.
+- [ ] Push and confirm GitHub Actions API, Web, and e2e jobs are green.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
