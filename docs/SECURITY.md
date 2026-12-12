@@ -52,3 +52,11 @@ This document tracks JobCopilot's security posture, threat model, and controls a
 ## 3. Known Scope Limitations
 - **No email sending:** Email verification and password reset are intentionally out of scope for this build (documented in `DECISIONS.md` in M1).
 - **Signup email enumeration:** Because email verification is out of scope, `POST /auth/signup` returns `409 Conflict` when an email is already registered, which allows account-existence enumeration on signup. Login (`POST /auth/login`) returns identical `401 Invalid email or password` responses with equalized Argon2id timing.
+
+### M9 Deployment Controls
+- With `API_ENV=production` the API refuses to start with the development secret, insecure cookies, non-https origins or no trusted proxy hop count (`validate_production` in `app/core/config.py`, tested).
+- Per-user rate limits cover fit checks, notes, resume uploads and account actions; sign-in keeps its Postgres-backed throttle.
+- Account export leaves out password hashes, CSRF tokens and Google subject ids. Account deletion removes every row that carries the user id, then the user and the session.
+- `/metrics` returns route-level usage counts only (no user data) and answers 404 unless `METRICS_TOKEN` is set and sent in `X-Metrics-Token`.
+- Resumes no longer wait for a review step; the grounding verifier is the safety check for model output. Older sections above that say "reviewed" describe earlier milestones.
+- Secrets live only in host environment variables; the repo holds names, never values.
