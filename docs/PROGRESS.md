@@ -37,6 +37,7 @@
 - [x] Live ingested 549 postings: 26 internships, 20 India/remote, 523 filtered as non-internships, and 8 duplicate canonical matches.
 - [x] Generated 20 live randomized blind postings in `eval/m4_postings_labelling_live.csv`.
 - [x] Final API suite is green with 81 tests; Web lint/type/Vitest/build and 2 Playwright e2e tests are green.
+- [x] Pushed live M4 data commit `1192fa56d49b1c7f3cf806092f84f4009ef93322`; GitHub Actions API, web, and e2e confirmed green.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
