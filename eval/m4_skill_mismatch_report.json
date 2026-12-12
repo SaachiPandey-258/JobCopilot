@@ -4,9 +4,9 @@
   "held_out_rows": "014-026",
   "labelled_rows": 26,
   "categories": {
-    "false positive": 61,
+    "false positive": 59,
     "genuine miss": 6,
-    "naming": 16,
+    "naming": 15,
     "vocabulary gap": 24
   },
   "baseline_metrics_before_train_only_pass": {
@@ -37,21 +37,52 @@
       "f1": 0.6456692913385828
     },
     "held_out_014_026": {
-      "tp": 41,
-      "fp": 29,
+      "tp": 35,
+      "fp": 27,
       "fn": 17,
-      "precision": 0.5857142857142857,
-      "recall": 0.7068965517241379,
-      "f1": 0.640625
+      "precision": 0.5645161290322581,
+      "recall": 0.6730769230769231,
+      "f1": 0.6140350877192983
     }
   },
-  "split_caveat": "Rows 004 and 021 have identical posting bodies but fall in different splits; held-out results are contaminated by this duplicate and are not an independent generalization estimate.",
+  "duplicate_groups": [
+    {
+      "posting_ids": [
+        "004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc",
+        "021-7266784e-530b-4eb5-a61b-b09557f6e98d"
+      ],
+      "representative": "004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc",
+      "excluded_posting_ids": [
+        "021-7266784e-530b-4eb5-a61b-b09557f6e98d"
+      ]
+    }
+  ],
+  "excluded_duplicate_rows": [
+    "021-7266784e-530b-4eb5-a61b-b09557f6e98d"
+  ],
+  "previous_reported_held_out_after_pass_metrics": {
+    "tp": 41,
+    "fp": 29,
+    "fn": 17,
+    "precision": 0.5857142857142857,
+    "recall": 0.7068965517241379,
+    "f1": 0.640625
+  },
+  "held_out_change_from_previous_report": {
+    "precision": -0.021198156682027625,
+    "recall": -0.03381962864721477,
+    "f1": -0.026589912280701733
+  },
+  "split_caveat": "Posting bodies are normalized and grouped by exact body hash after removing the metadata header. Duplicate copies are excluded from aggregate metrics; when a group crosses splits, its training row is the representative. No exact duplicate body contributes to both train and held-out metrics.",
   "rows": [
     {
       "posting_id": "001-6272366004",
       "company": "CloudSEK",
       "title": "Customer Threat Advisor - Intern (Offensive)",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "AWS",
         "Android",
@@ -138,6 +169,9 @@
       "company": "CloudSEK",
       "title": "Product Specialist - Intern",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Cybersecurity",
         "Prompt Engineering"
@@ -172,6 +206,9 @@
       "company": "CloudSEK",
       "title": "Security Consultant Intern",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Cybersecurity",
         "OSINT",
@@ -232,6 +269,12 @@
       "company": "Drivetrain",
       "title": "Engineering Intern \u2013 Gen AI for FP&A Platform",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [
+        "004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc",
+        "021-7266784e-530b-4eb5-a61b-b09557f6e98d"
+      ],
+      "excluded_duplicate_of": null,
       "expected": [
         "Agentic AI",
         "Data Structures and Algorithms",
@@ -278,6 +321,9 @@
       "company": "Drivetrain",
       "title": "Quality Assurance Engineering (QAE) - Intern",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Manual Testing",
         "Software Testing",
@@ -302,6 +348,9 @@
       "company": "FamPay",
       "title": "People Operations Intern",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [],
       "predicted": [
         "Next.js"
@@ -319,6 +368,9 @@
       "company": "FamPay",
       "title": "Security Engineer Intern",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Application Security"
       ],
@@ -332,6 +384,9 @@
       "company": "Globalization Partners",
       "title": "Software Engineering Intern (6-Month Placement: January \u2013 June 2027)",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [],
       "predicted": [
         "Next.js"
@@ -349,6 +404,9 @@
       "company": "Groww",
       "title": "Content - Intern",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Content Creation",
         "Kannada",
@@ -405,6 +463,9 @@
       "company": "HackerRank",
       "title": "AI Researcher Intern",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Deep Learning",
         "JAX",
@@ -504,6 +565,9 @@
       "company": "HighLevel",
       "title": "Customer Support Apprentice",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [],
       "predicted": [
         "Microservices"
@@ -521,6 +585,9 @@
       "company": "Karya",
       "title": "Research Engineering Intern, AI Evaluations",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "LLM",
         "Machine Learning",
@@ -572,6 +639,9 @@
       "company": "Mactores",
       "title": "HR Recruitment (Intern)",
       "split": "train_001_013",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [],
       "predicted": [
         "AWS",
@@ -595,6 +665,9 @@
       "company": "Mactores",
       "title": "Sales Operations (Intern)",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "CRM",
         "HubSpot"
@@ -623,6 +696,9 @@
       "company": "Meesho",
       "title": "Trainee - Recruitment Coordinator",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Reporting",
         "Talent Acquisition"
@@ -659,6 +735,9 @@
       "company": "Sprinto",
       "title": "Finance Intern - Remote",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [],
       "predicted": [],
       "issues": []
@@ -668,6 +747,9 @@
       "company": "Sprinto",
       "title": "Revenue & Operations Intern",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Data Analysis",
         "Revenue Operations"
@@ -698,6 +780,9 @@
       "company": "TrueFoundry",
       "title": "Backend Interns",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "AWS Lambda",
         "Apache Spark",
@@ -788,6 +873,9 @@
       "company": "TrueFoundry",
       "title": "Frontend Intern",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "CSS",
         "Git",
@@ -847,6 +935,9 @@
       "company": "Zeta",
       "title": "Intern - People Partner",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [],
       "predicted": [
         "Next.js"
@@ -864,6 +955,12 @@
       "company": "Drivetrain",
       "title": "Engineering Intern \u2013 Gen AI for FP&A Platform",
       "split": "held_out_014_026",
+      "evaluation_included": false,
+      "duplicate_group": [
+        "004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc",
+        "021-7266784e-530b-4eb5-a61b-b09557f6e98d"
+      ],
+      "excluded_duplicate_of": "004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc",
       "expected": [
         "Agentic AI",
         "Data Structures and Algorithms",
@@ -910,6 +1007,9 @@
       "company": "Sprinto",
       "title": "Field Sales Intern",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [],
       "predicted": [],
       "issues": []
@@ -919,6 +1019,9 @@
       "company": "Workato",
       "title": "Intern, Data Engineering",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "CI/CD",
         "Data Modeling",
@@ -983,6 +1086,9 @@
       "company": "Workato",
       "title": "Intern, Product Management",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "AI Agents",
         "Figma",
@@ -1041,6 +1147,9 @@
       "company": "Workato",
       "title": "Intern, Product Management",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Automation",
         "CSS",
@@ -1097,6 +1206,9 @@
       "company": "Workato",
       "title": "Intern, Product Management",
       "split": "held_out_014_026",
+      "evaluation_included": true,
+      "duplicate_group": [],
+      "excluded_duplicate_of": null,
       "expected": [
         "Amazon S3",
         "Data Modeling",
@@ -1117,6 +1229,11 @@
         "Snowflake"
       ],
       "issues": [
+        {
+          "category": "naming",
+          "expected": "ELT",
+          "predicted": "ETL"
+        },
         {
           "category": "vocabulary gap",
           "expected": "SQL Server",

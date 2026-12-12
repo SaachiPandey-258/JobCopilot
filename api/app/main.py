@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.agent.router import router as agent_router
 from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.core.logging import configure_logging, request_id_var
@@ -34,6 +35,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth_router)
+app.include_router(agent_router)
 app.include_router(onboarding_router)
 app.include_router(resumes_router)
 app.include_router(retrieval_router)

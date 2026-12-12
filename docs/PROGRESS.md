@@ -54,7 +54,16 @@
 - [x] Reported train F1 53.1% → 64.6% and held-out F1 61.9% → 64.1%. Rows 004 and 021 have identical posting bodies across the split, so held-out results are contaminated and not an independent generalization estimate.
 - [x] Added configurable LLM model names, bounded retry with exponential backoff and jitter for 429/503, inter-call delay, Gemini model fallback followed by Groq when configured, and success-only content-hash caching.
 - [x] Added recorded-response tests for retry, fallback, invalid structured output, per-user cache isolation, and cache hits.
-- [x] Added `eval/evaluate_m4_llm.py`; its score denominator includes successful calls only, reports per-row status/success rate, and persists successful outputs by content hash. No hosted LLM evaluation was run during this task, so there is no valid M4 LLM accuracy score.
+- [x] Added `eval/evaluate_m4_llm.py`; it reports per-row status, caches only validated outputs by content hash, and excludes failed/skipped rows from accuracy denominators. The hosted comparison is recorded in the later M4 evaluation correction below.
+
+### M4 evaluation correction (2026-12-13)
+- [x] Grouped exact duplicate posting bodies across splits; only rows 004 and 021 duplicate, and held-out row 021 is excluded from aggregate scoring.
+- [x] Re-ran the post-pass skill evaluation: train remains 41 TP / 32 FP / 13 FN, F1 64.6%; corrected held-out is 35 TP / 27 FP / 17 FN, F1 61.4%, down 2.7 points from the contaminated 64.1% report. The saved pre-pass per-row predictions are unavailable, so its corrected score cannot be reconstructed.
+- [x] Added provider `Retry-After` / token-reset-aware 429/503 delays with recorded-response coverage.
+- [x] Corrected the LLM evaluator to exclude duplicate rows, prioritize held-out provider work, distinguish skipped rows from attempted rows, and report paired rules-vs-LLM scores on identical successful rows.
+- [x] Re-scored the six validated cached Groq results without network access: all are training rows; on those rows rules skill F1 is 70.4% and LLM skill F1 is 41.1%, with stipend/duration/deadline exact at 6/6 for each. Failed calls are excluded.
+- [ ] Held-out Groq comparison remains incomplete: 0/12 unique held-out rows have successful LLM results. The preceding run had 6 valid successes, 7 failed-after-retry rows, and 13 skipped rows before the cap was reached. No provider calls were made after that cap was reached; resume only when the owner/provider's daily allowance permits.
+- [ ] Known limitation: the API's per-user LLM call tracker is in-memory and resets on process restart; do not restart a process to bypass a cap.
 
 ## M7 (complete)
 - [x] Confirmed `AGENTS.md` is absent from both the worktree and `HEAD`; proceeding with the explicit M7 scope and existing security decisions.
@@ -94,6 +103,17 @@
 - [x] Created and pushed `m6-done` on verified commit `cb64f67f02324cb85e214505829c4763d8d6e782`.
 - [x] No in-scope features deferred; broader analytics remain future scope beyond the M6 summary funnel and status history.
 
+## M8 (in progress)
+- [x] Added the bounded hand-written drafting loop with `get_posting`, `list_requirements`, `retrieve_evidence`, and `check_claim`; enforced step, estimated-token, output-token, timeout, and persistent UTC user/global call caps.
+- [x] Added user-scoped content-hash draft caching, deterministic extractive fallback, redaction before hosted LLM calls, and exact-excerpt citation verification on generated and edited claims.
+- [x] Added CSRF-protected draft and tracker-attachment routes; draft, resume, chunk, tracker-card, and internship ownership are verified before attachment, and the user must explicitly review.
+- [x] Added migration `0010`, feed draft review/edit UI, and escaped-text rendering of reviewed fit claims and resume emphasis on tracker cards.
+- [x] Added recorded API/web tests, prompt-injection coverage, ownership/CSRF/grounding checks, and a Playwright generate-review-attach-persist flow.
+- [x] Added a recorded synthetic evaluation harness: 10 successful postings scored, 1 failed call excluded, 10% unsupported-claim rate, and 100% evidence requirement coverage. This is a verifier sanity check only, not a real-user quality estimate.
+- [x] Applied Alembic migration `0010` on local PostgreSQL 16 with pgvector and verified it is at head.
+- [x] Final sequential `make check && make e2e` passes after resolving the standalone-server runner issue.
+- [ ] Next: push the verified commit, confirm GitHub Actions, and create/push `m8-done` only after CI passes.
+
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
 - [x] **M2: Onboarding and preferences** — Auth hardening (first-party `/api/*` proxy, timing equalization, `email+IP` + IP throttling, `TRUSTED_PROXY_HOPS`, hashed/rotated sessions, PKCE+nonce), 370-skill vocabulary + aliases, role taxonomy, preferences API, onboarding wizard, Settings page, route guard, Playwright e2e tests.
@@ -102,5 +122,5 @@
 - [x] **M5: Matching and the internship feed** — Hard filters, soft scoring, explanations, feed UI, save/hide/feedback.
 - [x] **M6: Kanban tracker** — Configurable 7-column board, status history, notes, resume/applied/follow-up dates, and manual card creation; verified on `cb64f67`.
 - [x] **M7: RAG (grounded fit explanations) and evaluation** — `fastembed` + pgvector, FTS/dense/hybrid RRF retrieval, extractive cited evidence, `eval/` harness + `M7_REPORT.md`; verified on `a8da00bd1be53c3c17e4cd5b075f5c7ce54800e5`.
-- [ ] **M8: The drafting agent** — Hand-written tool-calling loop, budgets, `agent_steps`, grounding verifier, adversarial prompt-injection tests.
+- [ ] **M8: The drafting agent** — Implementation, migration, local checks, and synthetic verifier evaluation are complete; GitHub Actions verification and `m8-done` remain.
 - [ ] **M9: Hardening, deployment and pilot** — Free-tier deployment, privacy/terms, account deletion, demo mode, pilot checklist, final README + demo script.

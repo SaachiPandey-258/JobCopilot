@@ -10,6 +10,11 @@ from typing import TypedDict
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "api"))
 
+from m4_splits import (  # noqa: E402
+    choose_duplicate_representative,
+    find_duplicate_posting_groups,
+)
+
 from app.internships.extractor import extract_skills  # noqa: E402
 from app.onboarding.vocabulary import load_skills_vocabulary, normalize_skill  # noqa: E402
 
@@ -36,6 +41,14 @@ BASELINE_METRICS: dict[str, dict[str, float | int]] = {
         "recall": 0.6724137931034483,
         "f1": 0.6190476190476191,
     },
+}
+PREVIOUS_HELD_OUT_AFTER_PASS_METRICS: dict[str, float | int] = {
+    "tp": 41,
+    "fp": 29,
+    "fn": 17,
+    "precision": 0.5857142857142857,
+    "recall": 0.7068965517241379,
+    "f1": 0.640625,
 }
 
 
@@ -96,6 +109,32 @@ def _metrics(
 def evaluate() -> dict[str, object]:
     labels_path = ROOT / "eval" / "m4_postings_labelled_live.csv"
     rows = list(csv.DictReader(labels_path.open(newline="", encoding="utf-8")))
+    posting_texts = {
+        row["posting_id"]: (ROOT / row["full_text_file"]).read_text(encoding="utf-8")
+        for row in rows
+    }
+    training_ids = {
+        row["posting_id"]
+        for row in rows
+        if int(row["posting_id"].split("-", 1)[0]) in TRAIN_IDS
+    }
+    duplicate_groups: list[dict[str, object]] = []
+    duplicate_group_by_posting: dict[str, list[str]] = {}
+    excluded_duplicate_ids: set[str] = set()
+    for posting_ids in find_duplicate_posting_groups(rows, ROOT):
+        representative = choose_duplicate_representative(posting_ids, training_ids)
+        excluded_ids = [posting_id for posting_id in posting_ids if posting_id != representative]
+        excluded_duplicate_ids.update(excluded_ids)
+        for posting_id in posting_ids:
+            duplicate_group_by_posting[posting_id] = posting_ids
+        duplicate_groups.append(
+            {
+                "posting_ids": posting_ids,
+                "representative": representative,
+                "excluded_posting_ids": excluded_ids,
+            }
+        )
+
     vocabulary = _vocabulary_names()
     row_reports: list[dict[str, object]] = []
     category_totals: Counter[str] = Counter()
@@ -110,7 +149,7 @@ def evaluate() -> dict[str, object]:
             expected_skills=row["expected_skills"],
             full_text_file=row["full_text_file"],
         )
-        text = (ROOT / label["full_text_file"]).read_text(encoding="utf-8")
+        text = posting_texts[label["posting_id"]]
         expected = _label_skills(label["expected_skills"])
         predicted = set(extract_skills(text))
         expected_by_key = {_skill_key(skill): skill for skill in expected}
@@ -152,24 +191,39 @@ def evaluate() -> dict[str, object]:
                     }
                 )
 
-        for issue in issues:
-            category_totals[issue["category"]] += 1
-
         split_name = (
             "train_001_013"
             if int(label["posting_id"].split("-", 1)[0]) in TRAIN_IDS
             else "held_out_014_026"
         )
-        split_counts = split_data[split_name]
-        split_counts[0] += len(matched_keys)
-        split_counts[1] += len(predicted_by_key.keys() - matched_keys)
-        split_counts[2] += len(expected_by_key.keys() - matched_keys)
+        evaluation_included = label["posting_id"] not in excluded_duplicate_ids
+        if evaluation_included:
+            for issue in issues:
+                category_totals[issue["category"]] += 1
+            split_counts = split_data[split_name]
+            split_counts[0] += len(matched_keys)
+            split_counts[1] += len(predicted_by_key.keys() - matched_keys)
+            split_counts[2] += len(expected_by_key.keys() - matched_keys)
         row_reports.append(
             {
                 "posting_id": label["posting_id"],
                 "company": row["company"],
                 "title": row["title"],
                 "split": split_name,
+                "evaluation_included": evaluation_included,
+                "duplicate_group": duplicate_group_by_posting.get(label["posting_id"], []),
+                "excluded_duplicate_of": (
+                    next(
+                        (
+                            group["representative"]
+                            for group in duplicate_groups
+                            if label["posting_id"] in group["excluded_posting_ids"]
+                        ),
+                        None,
+                    )
+                    if not evaluation_included
+                    else None
+                ),
                 "expected": sorted(expected),
                 "predicted": sorted(predicted),
                 "issues": issues,
@@ -187,10 +241,23 @@ def evaluate() -> dict[str, object]:
             split_name: _metrics(*counts)
             for split_name, counts in split_data.items()
         },
+        "duplicate_groups": duplicate_groups,
+        "excluded_duplicate_rows": sorted(excluded_duplicate_ids),
+        "previous_reported_held_out_after_pass_metrics": (
+            PREVIOUS_HELD_OUT_AFTER_PASS_METRICS
+        ),
+        "held_out_change_from_previous_report": {
+            metric: (
+                _metrics(*split_data["held_out_014_026"])[metric]
+                - PREVIOUS_HELD_OUT_AFTER_PASS_METRICS[metric]
+            )
+            for metric in ("precision", "recall", "f1")
+        },
         "split_caveat": (
-            "Rows 004 and 021 have identical posting bodies but fall in different splits; "
-            "held-out results are contaminated by this duplicate and are not an independent "
-            "generalization estimate."
+            "Posting bodies are normalized and grouped by exact body hash after removing "
+            "the metadata header. Duplicate copies are excluded from aggregate metrics; "
+            "when a group crosses splits, its training row is the representative. No exact "
+            "duplicate body contributes to both train and held-out metrics."
         ),
         "rows": row_reports,
     }
@@ -202,33 +269,92 @@ def _render_markdown(report: dict[str, object]) -> str:
     lines = [
         "# M4 Skill Mismatch Report",
         "",
-        "Source: owner labels in `m4_postings_labelled_live.csv` and each row's recorded "
-        "`full_text_file`. No live HTTP or LLM calls are made.",
+        (
+            "Source: owner labels in `m4_postings_labelled_live.csv` and each row's recorded "
+            "`full_text_file`. No live HTTP or LLM calls are made."
+        ),
         "",
-        "The training split is rows 001–013; the held-out split is rows 014–026. "
-        "A naming mismatch is a label/prediction pair canonicalized to the same skill. "
-        "A vocabulary gap is a labeled skill absent from the current vocabulary; a genuine "
-        "miss is a labeled vocabulary skill not extracted; a false positive is an extracted "
-        "skill not represented by the row's labels.",
+        (
+            "The training split is rows 001–013; the held-out split is rows 014–026. "
+            "A naming mismatch is a label/prediction pair canonicalized to the same skill. "
+            "A vocabulary gap is a labeled skill absent from the current vocabulary; a genuine "
+            "miss is a labeled vocabulary skill not extracted; a false positive is an extracted "
+            "skill not represented by the row's labels."
+        ),
         "",
         "## Split metrics",
         "",
-        "| Split | Baseline F1 | After pass F1 | Change | After pass TP / FP / FN |",
+        (
+            "| Split | Previously reported baseline F1 | Corrected after-pass F1 | "
+            "Evaluated rows | TP / FP / FN |"
+        ),
         "|---|---:|---:|---:|---:|",
     ]
+    evaluated_rows = {
+        split_name: sum(
+            row["split"] == split_name and row["evaluation_included"]
+            for row in report["rows"]
+        )
+        for split_name in ("train_001_013", "held_out_014_026")
+    }
     for split_name in ("train_001_013", "held_out_014_026"):
         values = metrics[split_name]
         baseline = report["baseline_metrics_before_train_only_pass"][split_name]
         lines.append(
             f"| {split_name} | {baseline['f1']:.1%} | {values['f1']:.1%} | "
-            f"{values['f1'] - baseline['f1']:+.1%} | "
+            f"{evaluated_rows[split_name]} | "
             f"{values['tp']} / {values['fp']} / {values['fn']} |"
         )
-    lines.extend(["", f"**Split caveat:** {report['split_caveat']}", ""])
     lines.extend(
         [
-            "The single vocabulary pass added explicit skill names and aliases observed in "
-            "training rows 001–013; it did not use labels from rows 014–026.",
+            "",
+            (
+                "The historical pre-pass held-out baseline was also contaminated; only the "
+                "after-pass held-out metric below is recomputed with duplicates excluded."
+            ),
+            "",
+            f"**Split caveat:** {report['split_caveat']}",
+            "",
+        ]
+    )
+    lines.extend(
+        [
+            "## Duplicate-body handling",
+            "",
+            "Exact duplicate posting bodies found after removing metadata:",
+            "",
+        ]
+    )
+    for group in report["duplicate_groups"]:
+        lines.append(
+            f"- `{', '.join(group['posting_ids'])}` — `{group['representative']}` "
+            "is the scored representative; "
+            f"`{', '.join(group['excluded_posting_ids'])}` excluded from aggregate metrics."
+        )
+    previous_f1 = PREVIOUS_HELD_OUT_AFTER_PASS_METRICS["f1"]
+    corrected_f1 = metrics["held_out_014_026"]["f1"]
+    lines.extend(
+        [
+            "",
+            (
+                f"The corrected held-out F1 is {corrected_f1:.1%}, versus the previously "
+                f"reported contaminated {previous_f1:.1%} "
+                f"({corrected_f1 - previous_f1:+.1%}, percentage-point change)."
+            ),
+            (
+                "The previously reported pre-pass held-out baseline also included the "
+                "duplicate; a corrected pre-pass score is not available from the saved "
+                "aggregate baseline."
+            ),
+            "",
+        ]
+    )
+    lines.extend(
+        [
+            (
+                "The single vocabulary pass added explicit skill names and aliases observed "
+                "in training rows 001–013; it did not use labels from rows 014–026."
+            ),
             "",
         ]
     )
@@ -242,6 +368,11 @@ def _render_markdown(report: dict[str, object]) -> str:
         issues = row["issues"]
         lines.append(f"### {row['posting_id']} — {row['company']}: {row['title']}")
         lines.append(f"Split: `{row['split']}`")
+        if not row["evaluation_included"]:
+            lines.append(
+                f"Excluded from aggregate metrics as a duplicate of "
+                f"`{row['excluded_duplicate_of']}`."
+            )
         if not issues:
             lines.append("No skill mismatches.")
         else:

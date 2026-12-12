@@ -1,6 +1,7 @@
 """Recorded-response tests for LLM retry, fallback, and validated caching."""
 
 import asyncio
+import json
 import random
 
 import httpx
@@ -25,7 +26,11 @@ def isolated_llm(monkeypatch: pytest.MonkeyPatch) -> list[httpx.Request]:
         if request.url.host == "generativelanguage.googleapis.com":
             model = request.url.path.split("/models/", maxsplit=1)[1].split(":", maxsplit=1)[0]
             if model == "primary-model" and len(requests) == 1:
-                return httpx.Response(503, json={"error": "temporarily unavailable"})
+                return httpx.Response(
+                    503,
+                    json={"error": "temporarily unavailable"},
+                    headers={"x-ratelimit-reset-tokens": "4s"},
+                )
             if model == "primary-model" and len(requests) == 2:
                 return httpx.Response(429, json={"error": "rate limited"})
             if model == "primary-model":
@@ -98,7 +103,7 @@ async def test_retries_transient_statuses_falls_back_and_caches_success(
         "primary-model",
         "fallback-model",
     ]
-    assert delays == [0.6, 1.1]
+    assert delays == [4.1, 1.1]
 
     cached = await client.generate_structured(
         system_prompt="system",
@@ -153,3 +158,25 @@ async def test_invalid_json_is_reported_and_not_cached(
     assert result is None
     assert client.last_outcome == "invalid_json"
     assert llm_module._quota._cache == {}
+
+
+@pytest.mark.asyncio
+async def test_agent_provider_call_is_single_attempt_and_output_limited(
+    isolated_llm: list[httpx.Request],
+) -> None:
+    client = HostedOrLocalLLMClient("gemini")
+
+    result = await client.generate_structured(
+        system_prompt="system",
+        user_prompt="bounded draft action",
+        schema=LLMResult,
+        user_id="agent-user",
+        max_provider_attempts=1,
+        max_output_tokens=96,
+    )
+
+    assert result is None
+    assert client.last_outcome == "failed_after_retries"
+    assert len(isolated_llm) == 1
+    request_payload = json.loads(isolated_llm[0].content)
+    assert request_payload["generationConfig"]["maxOutputTokens"] == 96

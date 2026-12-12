@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, date, datetime
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     Date,
     DateTime,
@@ -57,6 +58,15 @@ class TrackerCard(Base):
     )
     applied_at: Mapped[date | None] = mapped_column(Date, nullable=True)
     next_step_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    fit_note_claims: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    resume_emphasis: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    draft_reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )

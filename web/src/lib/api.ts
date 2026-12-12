@@ -122,6 +122,37 @@ export interface EvidenceResponse {
   requirements: RequirementEvidence[];
 }
 
+export interface DraftClaim {
+  requirement: string | null;
+  text: string;
+  source_chunk_ids: string[];
+}
+
+export interface DraftEvidenceSource {
+  source_chunk_id: string;
+  section_label: string;
+  text: string;
+  score: number;
+  requirement: string;
+}
+
+export interface AgentDraft {
+  draft_id: string;
+  internship_id: string;
+  resume_id: string;
+  fit_claims: DraftClaim[];
+  resume_emphasis: DraftClaim[];
+  evidence: DraftEvidenceSource[];
+  flagged_claims: { text: string; reason: string }[];
+  covered_requirements: string[];
+  requirement_coverage: number | null;
+  used_fallback: boolean;
+  fallback_reason: string | null;
+  cache_hit: boolean;
+  steps: number;
+  estimated_tokens: number;
+}
+
 export type TrackerStatus =
   | "Saved"
   | "Applied"
@@ -145,6 +176,9 @@ export interface TrackerCard {
   resume_id: string | null;
   applied_at: string | null;
   next_step_at: string | null;
+  fit_note_claims: DraftClaim[] | null;
+  resume_emphasis: DraftClaim[] | null;
+  draft_reviewed_at: string | null;
   created_at: string;
   updated_at: string;
   allowed_transitions: TrackerStatus[];
@@ -362,6 +396,35 @@ export async function getInternshipEvidence(
     method: "POST",
     body: JSON.stringify({ internship_id: internshipId, strategy }),
   });
+}
+
+export async function generateAgentDraft(payload: {
+  internship_id: string;
+  resume_id: string;
+  strategy?: RetrievalStrategy;
+}): Promise<AgentDraft> {
+  return request<AgentDraft>("/agent/drafts/generate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function attachAgentDraft(
+  draftId: string,
+  payload: {
+    tracker_card_id: string;
+    reviewed: true;
+    fit_claims: DraftClaim[];
+    resume_emphasis: DraftClaim[];
+  },
+): Promise<TrackerCard> {
+  return request<TrackerCard>(
+    `/agent/drafts/${encodeURIComponent(draftId)}/attach`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export async function updateInternshipAction(

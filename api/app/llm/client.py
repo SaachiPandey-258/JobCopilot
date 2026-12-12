@@ -35,6 +35,8 @@ class LLMClient(Protocol):
         user_prompt: str,
         schema: type[T],
         user_id: str,
+        max_provider_attempts: int | None = None,
+        max_output_tokens: int | None = None,
     ) -> T | None:
         """Return a validated Pydantic model or None to fall back to rules-only."""
         ...
@@ -104,6 +106,21 @@ async def _pace_request() -> None:
         _last_request_at = now
 
 
+def _provider_retry_delay(response: httpx.Response) -> float:
+    delays: list[float] = []
+    for header in ("retry-after", "x-ratelimit-reset-tokens"):
+        value = response.headers.get(header, "").strip().casefold()
+        if value.endswith("s"):
+            value = value[:-1]
+        try:
+            delay = float(value)
+        except ValueError:
+            continue
+        if delay >= 0:
+            delays.append(delay)
+    return min(60.0, max(delays, default=0.0))
+
+
 class RulesOnlyLLMClient:
     """No-op LLM client that immediately triggers rules-only parsing."""
 
@@ -118,8 +135,17 @@ class RulesOnlyLLMClient:
         user_prompt: str,
         schema: type[T],
         user_id: str,
+        max_provider_attempts: int | None = None,
+        max_output_tokens: int | None = None,
     ) -> T | None:
-        del system_prompt, user_prompt, schema, user_id
+        del (
+            system_prompt,
+            user_prompt,
+            schema,
+            user_id,
+            max_provider_attempts,
+            max_output_tokens,
+        )
         return None
 
 
@@ -130,6 +156,7 @@ class HostedOrLocalLLMClient:
         self._provider = provider
         self.last_outcome: LLMOutcome = "not_called"
         self.last_cache_hit = False
+        self.last_provider_call_count = 0
 
     @property
     def is_external(self) -> bool:
@@ -162,6 +189,7 @@ class HostedOrLocalLLMClient:
         model: str,
         system_prompt: str,
         user_prompt: str,
+        max_output_tokens: int | None,
     ) -> str | None:
         await _pace_request()
         async with httpx.AsyncClient(timeout=20.0) as client:
@@ -172,6 +200,11 @@ class HostedOrLocalLLMClient:
                         "model": model,
                         "stream": False,
                         "format": "json",
+                        **(
+                            {"options": {"num_predict": max_output_tokens}}
+                            if max_output_tokens is not None
+                            else {}
+                        ),
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
@@ -189,7 +222,14 @@ class HostedOrLocalLLMClient:
                     json={
                         "systemInstruction": {"parts": [{"text": system_prompt}]},
                         "contents": [{"parts": [{"text": user_prompt}]}],
-                        "generationConfig": {"responseMimeType": "application/json"},
+                        "generationConfig": {
+                            "responseMimeType": "application/json",
+                            **(
+                                {"maxOutputTokens": max_output_tokens}
+                                if max_output_tokens is not None
+                                else {}
+                            ),
+                        },
                     },
                 )
                 response.raise_for_status()
@@ -209,6 +249,11 @@ class HostedOrLocalLLMClient:
                     json={
                         "model": model,
                         "response_format": {"type": "json_object"},
+                        **(
+                            {"max_completion_tokens": max_output_tokens}
+                            if max_output_tokens is not None
+                            else {}
+                        ),
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
@@ -232,23 +277,35 @@ class HostedOrLocalLLMClient:
         user_prompt: str,
         schema: type[T],
         user_id: str,
+        max_attempts: int,
+        max_output_tokens: int | None,
     ) -> T | None:
-        for attempt in range(settings.llm_retry_attempts):
+        for attempt in range(max_attempts):
             if not _quota.allow_call(user_id):
                 logger.warning("LLM daily call cap reached; skipping provider %s", provider)
                 self.last_outcome = "skipped"
                 return None
             _quota.record_call(user_id)
+            self.last_provider_call_count += 1
             try:
-                raw = await self._raw_complete(provider, model, system_prompt, user_prompt)
+                raw = await self._raw_complete(
+                    provider,
+                    model,
+                    system_prompt,
+                    user_prompt,
+                    max_output_tokens,
+                )
             except httpx.HTTPStatusError as exc:
                 status_code = exc.response.status_code
-                if status_code in {429, 503} and attempt + 1 < settings.llm_retry_attempts:
-                    backoff = min(
-                        8.0,
-                        settings.llm_retry_base_delay_seconds * (2**attempt)
-                        + random.uniform(0, settings.llm_retry_jitter_seconds),
+                if status_code in {429, 503} and attempt + 1 < max_attempts:
+                    backoff = max(
+                        _provider_retry_delay(exc.response),
+                        min(
+                            8.0,
+                            settings.llm_retry_base_delay_seconds * (2**attempt),
+                        ),
                     )
+                    backoff += random.uniform(0, settings.llm_retry_jitter_seconds)
                     logger.warning(
                         "LLM provider %s model %s returned HTTP %s; retrying",
                         provider,
@@ -304,9 +361,12 @@ class HostedOrLocalLLMClient:
         user_prompt: str,
         schema: type[T],
         user_id: str,
+        max_provider_attempts: int | None = None,
+        max_output_tokens: int | None = None,
     ) -> T | None:
         self.last_outcome = "not_called"
         self.last_cache_hit = False
+        self.last_provider_call_count = 0
         cache_key = _quota.cache_key(user_id, system_prompt, user_prompt, schema.__name__)
         cached = _quota.get_cached(cache_key)
         if cached is not None:
@@ -318,7 +378,16 @@ class HostedOrLocalLLMClient:
             except ValidationError:
                 logger.warning("Discarding invalid cached LLM response for %s", schema.__name__)
 
+        remaining_attempts = max_provider_attempts
         for provider, model in self._model_chain():
+            if remaining_attempts is not None and remaining_attempts <= 0:
+                break
+            attempts_for_model = (
+                settings.llm_retry_attempts
+                if remaining_attempts is None
+                else min(settings.llm_retry_attempts, remaining_attempts)
+            )
+            attempts_before_model = self.last_provider_call_count
             result = await self._generate_from_model(
                 provider=provider,
                 model=model,
@@ -326,11 +395,17 @@ class HostedOrLocalLLMClient:
                 user_prompt=user_prompt,
                 schema=schema,
                 user_id=user_id,
+                max_attempts=attempts_for_model,
+                max_output_tokens=max_output_tokens,
             )
             if result is not None:
                 _quota.set_cached(cache_key, result.model_dump_json())
                 self.last_outcome = "success"
                 return result
+            if remaining_attempts is not None:
+                remaining_attempts -= (
+                    self.last_provider_call_count - attempts_before_model
+                )
         if self.last_outcome == "not_called":
             self.last_outcome = "skipped"
         return None

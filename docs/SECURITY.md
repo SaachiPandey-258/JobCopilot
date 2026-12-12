@@ -41,6 +41,14 @@ This document tracks JobCopilot's security posture, threat model, and controls a
 - Evidence responses include source chunk IDs and section labels, and Web renders returned text as React text rather than HTML.
 - The evidence endpoint is a CSRF-protected mutation-style `POST`; feed labels and resume evidence-label CSVs are written only under ignored `eval/private/`. Tests use local data and mocked embeddings, not live HTTP or model downloads.
 
+### M8 Drafting Controls
+- The drafting route and tracker attachment require authenticated, user-scoped records and CSRF on every mutation. Draft cache IDs, tracker-card IDs, resumes, and cited chunks are rechecked against the signed-in user before attachment.
+- Only reviewed resume evidence is retrieved; names, email addresses, phone numbers, links, addresses, and postal codes are redacted before a hosted LLM call. Resume text is never logged.
+- Posting descriptions, redacted resume evidence, and prior model claim proposals are explicitly delimited as untrusted data in every prompt. JSON angle brackets are escaped, and tool history contains summaries rather than raw tool results.
+- Every displayed or attached claim must be an exact normalized excerpt from a retrieved cited chunk; edited claims are checked again at attachment. Unsupported claims are rejected, not silently preserved.
+- Persistent UTC daily per-user and global call reservations enforce limits before each model call. Drafts have configured step, token, output, and timeout bounds; unavailable/capped providers use the deterministic extractive fallback.
+- Cache entries are keyed by user and content hash. Tests use recorded responses, local embeddings, and SQLite; they make no live provider or HTTP calls. The current evaluation fixtures are synthetic and are only a verifier/fallback sanity check, not evidence of real-world drafting quality.
+
 ## 3. Known Scope Limitations
 - **No email sending:** Email verification and password reset are intentionally out of scope for this build (documented in `DECISIONS.md` in M1).
 - **Signup email enumeration:** Because email verification is out of scope, `POST /auth/signup` returns `409 Conflict` when an email is already registered, which allows account-existence enumeration on signup. Login (`POST /auth/login`) returns identical `401 Invalid email or password` responses with equalized Argon2id timing.

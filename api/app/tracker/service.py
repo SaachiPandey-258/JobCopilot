@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.internships.models import Internship
 from app.tracker.models import TrackerCard, TrackerStatusHistory
+from app.tracker.schemas import TrackerCardResponse
 from app.tracker.statuses import TRACKER_TRANSITIONS, TrackerStatus
 
 
@@ -17,6 +18,30 @@ class InvalidStatusTransitionError(ValueError):
 
 class InvalidCardPositionError(ValueError):
     """Raised when a card is moved outside its target column bounds."""
+
+
+def card_response(card: TrackerCard) -> TrackerCardResponse:
+    return TrackerCardResponse(
+        id=card.id,
+        internship_id=card.internship_id,
+        title=card.title,
+        company=card.company,
+        location=card.location,
+        deadline=card.deadline,
+        url=card.url,
+        status=cast(TrackerStatus, card.status),
+        position=card.position,
+        notes=card.notes,
+        resume_id=card.resume_id,
+        applied_at=card.applied_at,
+        next_step_at=card.next_step_at,
+        fit_note_claims=card.fit_note_claims,
+        resume_emphasis=card.resume_emphasis,
+        draft_reviewed_at=card.draft_reviewed_at,
+        created_at=card.created_at,
+        updated_at=card.updated_at,
+        allowed_transitions=allowed_transitions(card.status),
+    )
 
 
 def allowed_transitions(status: str) -> list[TrackerStatus]:

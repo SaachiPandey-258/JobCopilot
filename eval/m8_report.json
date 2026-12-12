@@ -1,0 +1,10 @@
+{
+  "postings_evaluated": 10,
+  "failed_calls_excluded": 1,
+  "claims_scored": 10,
+  "unsupported_claims": 1,
+  "unsupported_claim_rate": 0.1,
+  "requirements_total": 10,
+  "requirements_with_evidence": 10,
+  "requirement_coverage": 1.0
+}

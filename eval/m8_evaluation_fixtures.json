@@ -1,0 +1,79 @@
+[
+  {
+    "posting_id": "synthetic-001",
+    "status": "success",
+    "requirements": ["Python APIs"],
+    "evidence": [{"source_chunk_id": "chunk-001", "section_label": "Project", "text": "Built Python APIs for a campus service.", "score": 0.9, "requirement": "Python APIs"}],
+    "fit_claims": [{"requirement": "Python APIs", "text": "Built Python APIs for a campus service.", "source_chunk_ids": ["chunk-001"]}]
+  },
+  {
+    "posting_id": "synthetic-002",
+    "status": "success",
+    "requirements": ["Data analysis"],
+    "evidence": [{"source_chunk_id": "chunk-002", "section_label": "Project", "text": "Analyzed survey data with pandas.", "score": 0.8, "requirement": "Data analysis"}],
+    "fit_claims": [{"requirement": "Data analysis", "text": "Analyzed survey data with pandas.", "source_chunk_ids": ["chunk-002"]}]
+  },
+  {
+    "posting_id": "synthetic-003",
+    "status": "success",
+    "requirements": ["User research"],
+    "evidence": [{"source_chunk_id": "chunk-003", "section_label": "Experience", "text": "Interviewed students to understand onboarding barriers.", "score": 0.7, "requirement": "User research"}],
+    "fit_claims": [{"requirement": "User research", "text": "Interviewed students to understand onboarding barriers.", "source_chunk_ids": ["chunk-003"]}]
+  },
+  {
+    "posting_id": "synthetic-004",
+    "status": "success",
+    "requirements": ["Frontend development"],
+    "evidence": [{"source_chunk_id": "chunk-004", "section_label": "Project", "text": "Built accessible React components.", "score": 0.85, "requirement": "Frontend development"}],
+    "fit_claims": [{"requirement": "Frontend development", "text": "Led a team of ten engineers.", "source_chunk_ids": ["chunk-004"]}]
+  },
+  {
+    "posting_id": "synthetic-005",
+    "status": "success",
+    "requirements": ["Cloud deployment"],
+    "evidence": [{"source_chunk_id": "chunk-005", "section_label": "Project", "text": "Deployed a containerized service to a cloud test environment.", "score": 0.75, "requirement": "Cloud deployment"}],
+    "fit_claims": [{"requirement": "Cloud deployment", "text": "Deployed a containerized service to a cloud test environment.", "source_chunk_ids": ["chunk-005"]}]
+  },
+  {
+    "posting_id": "synthetic-006",
+    "status": "success",
+    "requirements": ["Testing"],
+    "evidence": [{"source_chunk_id": "chunk-006", "section_label": "Project", "text": "Wrote unit tests for checkout logic.", "score": 0.82, "requirement": "Testing"}],
+    "fit_claims": [{"requirement": "Testing", "text": "Wrote unit tests for checkout logic.", "source_chunk_ids": ["chunk-006"]}]
+  },
+  {
+    "posting_id": "synthetic-007",
+    "status": "success",
+    "requirements": ["Technical writing"],
+    "evidence": [{"source_chunk_id": "chunk-007", "section_label": "Experience", "text": "Documented setup steps for new contributors.", "score": 0.76, "requirement": "Technical writing"}],
+    "fit_claims": [{"requirement": "Technical writing", "text": "Documented setup steps for new contributors.", "source_chunk_ids": ["chunk-007"]}]
+  },
+  {
+    "posting_id": "synthetic-008",
+    "status": "success",
+    "requirements": ["Automation"],
+    "evidence": [{"source_chunk_id": "chunk-008", "section_label": "Project", "text": "Automated a weekly report using a Python script.", "score": 0.79, "requirement": "Automation"}],
+    "fit_claims": [{"requirement": "Automation", "text": "Automated a weekly report using a Python script.", "source_chunk_ids": ["chunk-008"]}]
+  },
+  {
+    "posting_id": "synthetic-009",
+    "status": "success",
+    "requirements": ["SQL"],
+    "evidence": [{"source_chunk_id": "chunk-009", "section_label": "Coursework", "text": "Used SQL joins to analyze bookstore transactions.", "score": 0.73, "requirement": "SQL"}],
+    "fit_claims": [{"requirement": "SQL", "text": "Used SQL joins to analyze bookstore transactions.", "source_chunk_ids": ["chunk-009"]}]
+  },
+  {
+    "posting_id": "synthetic-010",
+    "status": "success",
+    "requirements": ["Product analytics"],
+    "evidence": [{"source_chunk_id": "chunk-010", "section_label": "Project", "text": "Compared feature usage across two onboarding flows.", "score": 0.81, "requirement": "Product analytics"}],
+    "fit_claims": [{"requirement": "Product analytics", "text": "Compared feature usage across two onboarding flows.", "source_chunk_ids": ["chunk-010"]}]
+  },
+  {
+    "posting_id": "recorded-failure-001",
+    "status": "failed",
+    "requirements": ["Not scored"],
+    "evidence": [],
+    "fit_claims": []
+  }
+]

@@ -27,6 +27,7 @@ from app.tracker.service import (
     InvalidCardPositionError,
     InvalidStatusTransitionError,
     allowed_transitions,
+    card_response,
     create_card,
     ensure_internship_card,
     move_card,
@@ -34,27 +35,6 @@ from app.tracker.service import (
 from app.tracker.statuses import DEFAULT_TRACKER_STATUSES, TrackerStatus
 
 router = APIRouter(prefix="/tracker", tags=["tracker"])
-
-
-def _card_response(card: TrackerCard) -> TrackerCardResponse:
-    return TrackerCardResponse(
-        id=card.id,
-        internship_id=card.internship_id,
-        title=card.title,
-        company=card.company,
-        location=card.location,
-        deadline=card.deadline,
-        url=card.url,
-        status=cast(TrackerStatus, card.status),
-        position=card.position,
-        notes=card.notes,
-        resume_id=card.resume_id,
-        applied_at=card.applied_at,
-        next_step_at=card.next_step_at,
-        created_at=card.created_at,
-        updated_at=card.updated_at,
-        allowed_transitions=allowed_transitions(card.status),
-    )
 
 
 async def _validate_resume(
@@ -102,7 +82,7 @@ async def list_tracker_cards(
         rows,
         key=lambda card: (status_order[card.status], card.position, card.created_at),
     )
-    return [_card_response(card) for card in ordered]
+    return [card_response(card) for card in ordered]
 
 
 @router.get("/summary", response_model=TrackerSummaryResponse)
@@ -179,7 +159,7 @@ async def create_manual_tracker_card(
     )
     await db.commit()
     await db.refresh(card)
-    return _card_response(card)
+    return card_response(card)
 
 
 @router.post(
@@ -209,7 +189,7 @@ async def create_tracker_card_from_internship(
     )
     await db.commit()
     await db.refresh(card)
-    return _card_response(card)
+    return card_response(card)
 
 
 @router.patch("/cards/{card_id}", response_model=TrackerCardResponse)
@@ -268,7 +248,7 @@ async def update_tracker_card(
 
     await db.commit()
     await db.refresh(card)
-    return _card_response(card)
+    return card_response(card)
 
 
 @router.get(

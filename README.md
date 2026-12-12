@@ -145,6 +145,24 @@ queries or 10 relevant judgments. Feed feedback is grouped into a small number o
 queries, so it may be useful for labels but is not by itself enough to establish retrieval
 quality.
 
+## M8 Review-Only Drafting
+
+From the internship feed, choose a reviewed resume and generate a grounded fit note with
+suggested resume-bullet emphasis. Review and edit every claim before attaching it to a
+tracker card. Claims must remain exact excerpts from the cited resume chunks; unsupported
+edits are rejected. The workflow never emails, submits, or auto-applies. Hosted LLM use is
+optional and disabled in rules-only mode; resume identifiers are redacted before any hosted
+call, and prompts treat job descriptions and resume evidence as untrusted data.
+
+Run the recorded, synthetic verifier check with:
+
+```bash
+api/.venv/bin/python eval/evaluate_m8.py
+```
+
+The generated [M8 report](eval/M8_REPORT.md) excludes failed calls and explicitly describes
+the fixture set's limitations; it is not a real-user drafting-accuracy estimate.
+
 ## Documentation
 - [docs/PROGRESS.md](docs/PROGRESS.md) — Milestone checklist
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records

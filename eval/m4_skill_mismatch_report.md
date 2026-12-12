@@ -6,21 +6,32 @@ The training split is rows 001–013; the held-out split is rows 014–026. A na
 
 ## Split metrics
 
-| Split | Baseline F1 | After pass F1 | Change | After pass TP / FP / FN |
+| Split | Previously reported baseline F1 | Corrected after-pass F1 | Evaluated rows | TP / FP / FN |
 |---|---:|---:|---:|---:|
-| train_001_013 | 53.1% | 64.6% | +11.5% | 41 / 32 / 13 |
-| held_out_014_026 | 61.9% | 64.1% | +2.2% | 41 / 29 / 17 |
+| train_001_013 | 53.1% | 64.6% | 13 | 41 / 32 / 13 |
+| held_out_014_026 | 61.9% | 61.4% | 12 | 35 / 27 / 17 |
 
-**Split caveat:** Rows 004 and 021 have identical posting bodies but fall in different splits; held-out results are contaminated by this duplicate and are not an independent generalization estimate.
+The historical pre-pass held-out baseline was also contaminated; only the after-pass held-out metric below is recomputed with duplicates excluded.
+
+**Split caveat:** Posting bodies are normalized and grouped by exact body hash after removing the metadata header. Duplicate copies are excluded from aggregate metrics; when a group crosses splits, its training row is the representative. No exact duplicate body contributes to both train and held-out metrics.
+
+## Duplicate-body handling
+
+Exact duplicate posting bodies found after removing metadata:
+
+- `004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc, 021-7266784e-530b-4eb5-a61b-b09557f6e98d` — `004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc` is the scored representative; `021-7266784e-530b-4eb5-a61b-b09557f6e98d` excluded from aggregate metrics.
+
+The corrected held-out F1 is 61.4%, versus the previously reported contaminated 64.1% (-2.7%, percentage-point change).
+The previously reported pre-pass held-out baseline also included the duplicate; a corrected pre-pass score is not available from the saved aggregate baseline.
 
 The single vocabulary pass added explicit skill names and aliases observed in training rows 001–013; it did not use labels from rows 014–026.
 
 
 ## Mismatch categories
 
-- **false positive:** 61
+- **false positive:** 59
 - **genuine miss:** 6
-- **naming:** 16
+- **naming:** 15
 - **vocabulary gap:** 24
 
 ## Per-row findings
@@ -168,6 +179,7 @@ Split: `held_out_014_026`
 
 ### 021-7266784e-530b-4eb5-a61b-b09557f6e98d — Drivetrain: Engineering Intern – Gen AI for FP&A Platform
 Split: `held_out_014_026`
+Excluded from aggregate metrics as a duplicate of `004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc`.
 - **naming:** Data Structures and Algorithms labeled; extracted as Data Structures & Algorithms
 - **naming:** LLM labeled; extracted as Large Language Models
 - **false positive:** Communication
@@ -208,6 +220,7 @@ Split: `held_out_014_026`
 
 ### 026-8952408002 — Workato: Intern, Product Management
 Split: `held_out_014_026`
+- **naming:** ELT labeled; extracted as ETL
 - **vocabulary gap:** SQL Server
 - **false positive:** Communication
 - **false positive:** Next.js

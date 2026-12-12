@@ -3,17 +3,33 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
+  AgentDraft,
+  attachAgentDraft,
   createTrackerCardFromInternship,
+  DraftClaim,
   EvidenceResponse,
+  generateAgentDraft,
   getInternshipEvidence,
   Internship,
+  listResumes,
   listInternships,
+  listTrackerCards,
   RetrievalStrategy,
+  Resume,
+  TrackerCard,
   updateInternshipAction,
 } from "@/lib/api";
 
+interface ReviewedDraft {
+  draft: AgentDraft;
+  fitClaims: DraftClaim[];
+  resumeEmphasis: DraftClaim[];
+}
+
 export default function InternshipsPage() {
   const [postings, setPostings] = useState<Internship[]>([]);
+  const [resumes, setResumes] = useState<Resume[]>([]);
+  const [trackerCards, setTrackerCards] = useState<TrackerCard[]>([]);
   const [error, setError] = useState("");
   const [savedOnly, setSavedOnly] = useState(false);
   const [includeHidden, setIncludeHidden] = useState(false);
@@ -23,6 +39,13 @@ export default function InternshipsPage() {
   );
   const [evidenceLoadingId, setEvidenceLoadingId] = useState<string | null>(null);
   const [retrievalStrategy, setRetrievalStrategy] = useState<RetrievalStrategy>("hybrid");
+  const [selectedResumeByPosting, setSelectedResumeByPosting] = useState<
+    Record<string, string>
+  >({});
+  const [draftByPosting, setDraftByPosting] = useState<Record<string, ReviewedDraft>>({});
+  const [draftBusyId, setDraftBusyId] = useState<string | null>(null);
+  const [draftSavedId, setDraftSavedId] = useState<string | null>(null);
+  const [draftResourcesLoading, setDraftResourcesLoading] = useState(true);
 
   const loadPostings = useCallback(() => {
     setError("");
@@ -34,6 +57,16 @@ export default function InternshipsPage() {
   useEffect(() => {
     loadPostings();
   }, [loadPostings]);
+
+  useEffect(() => {
+    Promise.all([listResumes(), listTrackerCards()])
+      .then(([resumeItems, cards]) => {
+        setResumes(resumeItems.filter((resume) => resume.status === "reviewed"));
+        setTrackerCards(cards);
+      })
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setDraftResourcesLoading(false));
+  }, []);
 
   async function updateAction(
     posting: Internship,
@@ -104,11 +137,86 @@ export default function InternshipsPage() {
     }
   }
 
+  async function createDraft(posting: Internship) {
+    const resumeId = selectedResumeByPosting[posting.id];
+    if (!resumeId) {
+      setError("Choose a reviewed resume before generating a draft.");
+      return;
+    }
+    setDraftBusyId(posting.id);
+    setDraftSavedId(null);
+    setError("");
+    try {
+      const draft = await generateAgentDraft({
+        internship_id: posting.id,
+        resume_id: resumeId,
+        strategy: retrievalStrategy,
+      });
+      setDraftByPosting((current) => ({
+        ...current,
+        [posting.id]: {
+          draft,
+          fitClaims: draft.fit_claims.map((claim) => ({ ...claim })),
+          resumeEmphasis: draft.resume_emphasis.map((claim) => ({ ...claim })),
+        },
+      }));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setDraftBusyId(null);
+    }
+  }
+
+  function editDraftClaim(
+    postingId: string,
+    group: "fitClaims" | "resumeEmphasis",
+    claimIndex: number,
+    text: string,
+  ) {
+    setDraftByPosting((current) => {
+      const reviewed = current[postingId];
+      if (!reviewed) return current;
+      const claims = [...reviewed[group]];
+      claims[claimIndex] = { ...claims[claimIndex], text };
+      return { ...current, [postingId]: { ...reviewed, [group]: claims } };
+    });
+  }
+
+  async function attachReviewedDraft(posting: Internship) {
+    const reviewed = draftByPosting[posting.id];
+    if (!reviewed) return;
+    setDraftBusyId(posting.id);
+    setDraftSavedId(null);
+    setError("");
+    try {
+      let card = trackerCards.find((item) => item.internship_id === posting.id);
+      if (!card) {
+        const createdCard = await createTrackerCardFromInternship(posting.id, "Saved");
+        card = createdCard;
+        setTrackerCards((current) => [...current, createdCard]);
+      }
+      const updatedCard = await attachAgentDraft(reviewed.draft.draft_id, {
+        tracker_card_id: card.id,
+        reviewed: true,
+        fit_claims: reviewed.fitClaims,
+        resume_emphasis: reviewed.resumeEmphasis,
+      });
+      setTrackerCards((current) =>
+        current.map((item) => (item.id === updatedCard.id ? updatedCard : item)),
+      );
+      setDraftSavedId(posting.id);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setDraftBusyId(null);
+    }
+  }
+
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold text-indigo-600">M7 · Grounded fit evidence</p>
+          <p className="text-sm font-semibold text-indigo-600">Grounded fit evidence and drafts</p>
           <h1 className="text-2xl font-bold text-slate-900">Internships</h1>
         </div>
         <Link href="/app" className="text-sm font-medium text-slate-700 hover:text-indigo-600">
@@ -262,7 +370,141 @@ export default function InternshipsPage() {
               >
                 {evidenceLoadingId === posting.id ? "Finding evidence..." : "Show resume evidence"}
               </button>
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                Resume for draft
+                <select
+                  aria-label={`Resume for ${posting.title} draft`}
+                  value={selectedResumeByPosting[posting.id] ?? ""}
+                  disabled={draftResourcesLoading}
+                  onChange={(event) =>
+                    {
+                      setSelectedResumeByPosting((current) => ({
+                        ...current,
+                        [posting.id]: event.target.value,
+                      }));
+                      setDraftByPosting((current) => {
+                        const next = { ...current };
+                        delete next[posting.id];
+                        return next;
+                      });
+                      setDraftSavedId(null);
+                    }
+                  }
+                  className="rounded border border-slate-300 bg-white px-2 py-1.5"
+                >
+                  <option value="">Choose reviewed resume</option>
+                  {resumes.map((resume) => (
+                    <option key={resume.id} value={resume.id}>
+                      {resume.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={
+                  draftBusyId === posting.id ||
+                  draftResourcesLoading ||
+                  !selectedResumeByPosting[posting.id] ||
+                  resumes.length === 0
+                }
+                onClick={() => void createDraft(posting)}
+                className="rounded-md border border-indigo-300 px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {draftBusyId === posting.id ? "Drafting..." : "Draft fit note"}
+              </button>
             </div>
+            {resumes.length === 0 && (
+              <p className="mt-2 text-sm text-slate-600">
+                Review a resume before creating a grounded draft.
+              </p>
+            )}
+            {draftByPosting[posting.id] && (
+              <section
+                aria-label={`Review draft for ${posting.title}`}
+                className="mt-4 space-y-3 rounded-lg border border-indigo-200 bg-indigo-50 p-4"
+              >
+                <div>
+                  <h3 className="font-semibold text-slate-900">Review and edit your draft</h3>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {draftByPosting[posting.id].draft.used_fallback
+                      ? "Created with the extractive fallback; no model-generated draft was used."
+                      : "Model-assisted draft. Every claim must remain an exact cited resume excerpt."}
+                  </p>
+                  {draftByPosting[posting.id].draft.fallback_reason && (
+                    <p className="mt-1 text-xs text-slate-600">
+                      {draftByPosting[posting.id].draft.fallback_reason}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-slate-800">Why I fit</h4>
+                  {draftByPosting[posting.id].fitClaims.map((claim, index) => (
+                    <label
+                      key={`${claim.source_chunk_ids.join("-")}-${index}`}
+                      className="block text-xs font-medium text-slate-700"
+                    >
+                      {claim.requirement ?? "Resume evidence"}
+                      <textarea
+                        aria-label={`Fit claim ${index + 1} for ${posting.title}`}
+                        maxLength={350}
+                        value={claim.text}
+                        onChange={(event) =>
+                          editDraftClaim(posting.id, "fitClaims", index, event.target.value)
+                        }
+                        rows={2}
+                        className="mt-1 block w-full rounded border border-slate-300 bg-white p-2 text-sm"
+                      />
+                      <span className="mt-1 block text-slate-500">
+                        Citation: {claim.source_chunk_ids.join(", ")}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-slate-800">Emphasize these resume bullets</h4>
+                  {draftByPosting[posting.id].resumeEmphasis.map((claim, index) => (
+                    <label
+                      key={`${claim.source_chunk_ids.join("-")}-${index}`}
+                      className="block text-xs font-medium text-slate-700"
+                    >
+                      {claim.requirement ?? "Resume evidence"}
+                      <textarea
+                        aria-label={`Resume emphasis ${index + 1} for ${posting.title}`}
+                        maxLength={350}
+                        value={claim.text}
+                        onChange={(event) =>
+                          editDraftClaim(posting.id, "resumeEmphasis", index, event.target.value)
+                        }
+                        rows={2}
+                        className="mt-1 block w-full rounded border border-slate-300 bg-white p-2 text-sm"
+                      />
+                      <span className="mt-1 block text-slate-500">
+                        Citation: {claim.source_chunk_ids.join(", ")}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={
+                      draftBusyId === posting.id ||
+                      draftByPosting[posting.id].fitClaims.length === 0
+                    }
+                    onClick={() => void attachReviewedDraft(posting)}
+                    className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    {draftBusyId === posting.id ? "Saving..." : "I reviewed this — attach to tracker"}
+                  </button>
+                  {draftSavedId === posting.id && (
+                    <p role="status" className="text-sm text-green-700">
+                      Reviewed draft attached to your tracker card.
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
             {evidenceByPosting[posting.id] && (
               <section
                 aria-label={`Resume evidence for ${posting.title}`}

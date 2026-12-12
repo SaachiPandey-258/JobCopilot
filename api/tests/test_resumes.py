@@ -292,7 +292,10 @@ def test_pii_redaction_and_prompt_injection_resume() -> None:
             user_prompt: str,
             schema: type[T],
             user_id: str,
+            max_provider_attempts: int | None = None,
+            max_output_tokens: int | None = None,
         ) -> T | None:
+            del max_provider_attempts, max_output_tokens
             captured_prompts.append(user_prompt)
             return schema.model_validate({"skills": ["Python"], "projects": ["Safe Project"]})
 

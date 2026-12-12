@@ -92,6 +92,45 @@ export default function TrackerCard({
           Original posting
         </a>
       )}
+      {card.fit_note_claims && card.fit_note_claims.length > 0 && (
+        <section
+          aria-label={`Reviewed fit note for ${card.title}`}
+          className="mt-3 space-y-2 rounded-md bg-indigo-50 p-3"
+        >
+          <h3 className="text-sm font-semibold text-slate-800">Reviewed fit note</h3>
+          <ul className="space-y-2 text-sm text-slate-700">
+            {card.fit_note_claims.map((claim, index) => (
+              <li key={`${claim.source_chunk_ids.join("-")}-${index}`}>
+                <p>{claim.text}</p>
+                <p className="text-xs text-slate-500">
+                  {claim.requirement ? `${claim.requirement} · ` : ""}
+                  Source: {claim.source_chunk_ids.join(", ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {card.resume_emphasis && card.resume_emphasis.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-slate-700">Resume bullet emphasis</h4>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+                {card.resume_emphasis.map((claim, index) => (
+                  <li key={`${claim.source_chunk_ids.join("-")}-${index}`}>
+                    {claim.text}
+                    <span className="block text-xs text-slate-500">
+                      Source: {claim.source_chunk_ids.join(", ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {card.draft_reviewed_at && (
+            <p className="text-xs text-slate-500">
+              Reviewed {new Date(card.draft_reviewed_at).toLocaleDateString()}
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label className="text-xs font-medium text-slate-700">

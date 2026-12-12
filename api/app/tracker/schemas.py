@@ -123,6 +123,9 @@ class TrackerCardResponse(BaseModel):
     resume_id: str | None
     applied_at: date | None
     next_step_at: date | None
+    fit_note_claims: list[dict[str, object]] | None
+    resume_emphasis: list[dict[str, object]] | None
+    draft_reviewed_at: datetime | None
     created_at: datetime
     updated_at: datetime
     allowed_transitions: list[TrackerStatus]

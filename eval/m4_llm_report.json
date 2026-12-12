@@ -1,194 +1,455 @@
 {
   "dataset_rows": 26,
-  "provider": "rules_only",
-  "configured_model": "rules-only",
-  "attempted_provider_calls": 0,
-  "successful_provider_calls": 0,
-  "cached_successes": 0,
+  "evaluation_rows": 25,
+  "duplicate_groups": [
+    [
+      "004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc",
+      "021-7266784e-530b-4eb5-a61b-b09557f6e98d"
+    ]
+  ],
+  "excluded_duplicate_rows": [
+    "021-7266784e-530b-4eb5-a61b-b09557f6e98d"
+  ],
+  "provider": "groq",
+  "configured_model": "openai/gpt-oss-20b",
+  "cache_only": true,
+  "attempted_provider_rows": 0,
+  "successful_provider_rows": 0,
+  "cached_successes": 6,
   "provider_success_rate": null,
   "rules_metrics": {
-    "successful_rows": 26,
+    "successful_rows": 25,
     "skills": {
-      "tp": 78,
-      "fp": 65,
-      "fn": 34,
-      "micro_precision": 0.5454545454545454,
-      "micro_recall": 0.6964285714285714,
-      "micro_f1": 0.6117647058823529
+      "tp": 73,
+      "fp": 62,
+      "fn": 33,
+      "micro_precision": 0.5407407407407407,
+      "micro_recall": 0.6886792452830188,
+      "micro_f1": 0.6058091286307054
     },
     "stipend": {
-      "exact": 26,
-      "denominator": 26,
+      "exact": 25,
+      "denominator": 25,
       "accuracy": 1.0
     },
     "duration": {
-      "exact": 26,
-      "denominator": 26,
+      "exact": 25,
+      "denominator": 25,
       "accuracy": 1.0
     },
     "deadline": {
-      "exact": 26,
-      "denominator": 26,
+      "exact": 25,
+      "denominator": 25,
+      "accuracy": 1.0
+    }
+  },
+  "paired_rules_metrics": {
+    "successful_rows": 6,
+    "skills": {
+      "tp": 25,
+      "fp": 19,
+      "fn": 2,
+      "micro_precision": 0.5681818181818182,
+      "micro_recall": 0.9259259259259259,
+      "micro_f1": 0.7042253521126761
+    },
+    "stipend": {
+      "exact": 6,
+      "denominator": 6,
+      "accuracy": 1.0
+    },
+    "duration": {
+      "exact": 6,
+      "denominator": 6,
+      "accuracy": 1.0
+    },
+    "deadline": {
+      "exact": 6,
+      "denominator": 6,
       "accuracy": 1.0
     }
   },
   "llm_metrics_successful_rows_only": {
-    "successful_rows": 0,
+    "successful_rows": 6,
     "skills": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 0,
-      "micro_precision": 0,
-      "micro_recall": 0,
-      "micro_f1": 0
+      "tp": 15,
+      "fp": 31,
+      "fn": 12,
+      "micro_precision": 0.32608695652173914,
+      "micro_recall": 0.5555555555555556,
+      "micro_f1": 0.410958904109589
     },
     "stipend": {
-      "exact": 0,
-      "denominator": 0,
-      "accuracy": null
+      "exact": 6,
+      "denominator": 6,
+      "accuracy": 1.0
     },
     "duration": {
-      "exact": 0,
-      "denominator": 0,
-      "accuracy": null
+      "exact": 6,
+      "denominator": 6,
+      "accuracy": 1.0
     },
     "deadline": {
-      "exact": 0,
-      "denominator": 0,
-      "accuracy": null
+      "exact": 6,
+      "denominator": 6,
+      "accuracy": 1.0
     }
   },
-  "llm_result_rows_including_cache": 0,
+  "llm_result_rows_including_cache": 6,
+  "split_results": {
+    "train_001_013": {
+      "rules_metrics": {
+        "successful_rows": 13,
+        "skills": {
+          "tp": 40,
+          "fp": 33,
+          "fn": 14,
+          "micro_precision": 0.547945205479452,
+          "micro_recall": 0.7407407407407407,
+          "micro_f1": 0.6299212598425197
+        },
+        "stipend": {
+          "exact": 13,
+          "denominator": 13,
+          "accuracy": 1.0
+        },
+        "duration": {
+          "exact": 13,
+          "denominator": 13,
+          "accuracy": 1.0
+        },
+        "deadline": {
+          "exact": 13,
+          "denominator": 13,
+          "accuracy": 1.0
+        }
+      },
+      "llm_metrics_successful_rows_only": {
+        "successful_rows": 6,
+        "skills": {
+          "tp": 15,
+          "fp": 31,
+          "fn": 12,
+          "micro_precision": 0.32608695652173914,
+          "micro_recall": 0.5555555555555556,
+          "micro_f1": 0.410958904109589
+        },
+        "stipend": {
+          "exact": 6,
+          "denominator": 6,
+          "accuracy": 1.0
+        },
+        "duration": {
+          "exact": 6,
+          "denominator": 6,
+          "accuracy": 1.0
+        },
+        "deadline": {
+          "exact": 6,
+          "denominator": 6,
+          "accuracy": 1.0
+        }
+      },
+      "attempted_provider_rows": 0,
+      "successful_provider_rows": 0,
+      "cached_successes": 6,
+      "paired_rules_metrics": {
+        "successful_rows": 6,
+        "skills": {
+          "tp": 25,
+          "fp": 19,
+          "fn": 2,
+          "micro_precision": 0.5681818181818182,
+          "micro_recall": 0.9259259259259259,
+          "micro_f1": 0.7042253521126761
+        },
+        "stipend": {
+          "exact": 6,
+          "denominator": 6,
+          "accuracy": 1.0
+        },
+        "duration": {
+          "exact": 6,
+          "denominator": 6,
+          "accuracy": 1.0
+        },
+        "deadline": {
+          "exact": 6,
+          "denominator": 6,
+          "accuracy": 1.0
+        }
+      },
+      "cache_only": true,
+      "provider_success_rate": null
+    },
+    "held_out_014_026": {
+      "rules_metrics": {
+        "successful_rows": 12,
+        "skills": {
+          "tp": 33,
+          "fp": 29,
+          "fn": 19,
+          "micro_precision": 0.532258064516129,
+          "micro_recall": 0.6346153846153846,
+          "micro_f1": 0.5789473684210527
+        },
+        "stipend": {
+          "exact": 12,
+          "denominator": 12,
+          "accuracy": 1.0
+        },
+        "duration": {
+          "exact": 12,
+          "denominator": 12,
+          "accuracy": 1.0
+        },
+        "deadline": {
+          "exact": 12,
+          "denominator": 12,
+          "accuracy": 1.0
+        }
+      },
+      "llm_metrics_successful_rows_only": {
+        "successful_rows": 0,
+        "skills": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "micro_precision": null,
+          "micro_recall": null,
+          "micro_f1": null
+        },
+        "stipend": {
+          "exact": 0,
+          "denominator": 0,
+          "accuracy": null
+        },
+        "duration": {
+          "exact": 0,
+          "denominator": 0,
+          "accuracy": null
+        },
+        "deadline": {
+          "exact": 0,
+          "denominator": 0,
+          "accuracy": null
+        }
+      },
+      "attempted_provider_rows": 0,
+      "successful_provider_rows": 0,
+      "cached_successes": 0,
+      "paired_rules_metrics": {
+        "successful_rows": 0,
+        "skills": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "micro_precision": null,
+          "micro_recall": null,
+          "micro_f1": null
+        },
+        "stipend": {
+          "exact": 0,
+          "denominator": 0,
+          "accuracy": null
+        },
+        "duration": {
+          "exact": 0,
+          "denominator": 0,
+          "accuracy": null
+        },
+        "deadline": {
+          "exact": 0,
+          "denominator": 0,
+          "accuracy": null
+        }
+      },
+      "cache_only": true,
+      "provider_success_rate": null
+    }
+  },
   "rows": [
     {
       "posting_id": "001-6272366004",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "success",
+      "cache_hit": true,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "002-6272361004",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "success",
+      "cache_hit": true,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "003-6115382004",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "success",
+      "cache_hit": true,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "success",
+      "cache_hit": true,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "005-edb8a8f7-16ac-4177-bf2e-99c36ab47d5f",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "006-213870db-ddfd-4519-9a57-54691d89cca5",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "007-bbbbbfd2-1855-4991-82d5-84ef57607c24",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "success",
+      "cache_hit": true,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "008-8205550003",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "009-5049076101",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "010-8281055",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "011-bef12ecf-8d42-4c51-89a4-08ece9f3d82f",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "success",
+      "cache_hit": true,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "012-5469564008",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "013-c07a755d-b087-4737-b853-2d5b8e17800b",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "train_001_013",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "014-e712a6b3-4227-471e-83b2-6d5698197372",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "015-4699e2bb-8067-46dd-8be7-e8f94e5b476c",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "016-78b7b003-6c37-4e49-a110-5f54d9e9bddf",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "017-856517f8-cc53-4d48-a5aa-137734e61489",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "018-5126892008",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "019-5127144008",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "020-331526ff-cb2d-4b93-a812-ff37ebb7edc2",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "021-7266784e-530b-4eb5-a61b-b09557f6e98d",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "excluded_duplicate",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "022-446d7800-7fc2-4f0a-9a01-53c12c488f5a",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "023-8731177002",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "024-8971856002",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "025-8938828002",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     },
     {
       "posting_id": "026-8952408002",
-      "status": "skipped",
-      "cache_hit": false
+      "split": "held_out_014_026",
+      "status": "skipped_cache_miss",
+      "cache_hit": false,
+      "provider_call_attempted": false
     }
   ]
 }
