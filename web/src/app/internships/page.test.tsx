@@ -1,9 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Internship, listInternships, updateInternshipAction } from "@/lib/api";
+import {
+  createTrackerCardFromInternship,
+  Internship,
+  listInternships,
+  TrackerCard,
+  updateInternshipAction,
+} from "@/lib/api";
 import InternshipsPage from "./page";
 
 vi.mock("@/lib/api", () => ({
+  createTrackerCardFromInternship: vi.fn(),
   listInternships: vi.fn(),
   updateInternshipAction: vi.fn(),
 }));
@@ -33,10 +40,12 @@ const posting: Internship = {
   saved: false,
   hidden: false,
   feedback: null,
+  tracker_status: null,
 };
 
 describe("InternshipsPage", () => {
   beforeEach(() => {
+    vi.mocked(createTrackerCardFromInternship).mockReset();
     vi.mocked(listInternships).mockResolvedValue([posting]);
     vi.mocked(updateInternshipAction).mockResolvedValue({
       saved: true,
@@ -56,5 +65,36 @@ describe("InternshipsPage", () => {
     await waitFor(() => {
       expect(updateInternshipAction).toHaveBeenCalledWith("internship-1", { saved: true });
     });
+  });
+
+  it("allows marking a saved feed posting as applied", async () => {
+    const appliedCard: TrackerCard = {
+      id: "card-1",
+      internship_id: posting.id,
+      title: posting.title,
+      company: posting.company,
+      location: posting.location,
+      deadline: posting.deadline,
+      url: posting.url,
+      status: "Applied",
+      position: 0,
+      notes: null,
+      resume_id: null,
+      applied_at: "2026-12-13",
+      next_step_at: null,
+      created_at: "2026-12-13T00:00:00Z",
+      updated_at: "2026-12-13T00:00:00Z",
+      allowed_transitions: ["Saved", "Online Assessment"],
+    };
+    vi.mocked(listInternships).mockResolvedValue([{ ...posting, tracker_status: "Saved" }]);
+    vi.mocked(createTrackerCardFromInternship).mockResolvedValue(appliedCard);
+    render(<InternshipsPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark applied" }));
+
+    await waitFor(() => {
+      expect(createTrackerCardFromInternship).toHaveBeenCalledWith(posting.id, "Applied");
+    });
+    expect(await screen.findByRole("button", { name: "In tracker: Applied" })).toBeDisabled();
   });
 });

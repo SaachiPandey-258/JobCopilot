@@ -95,6 +95,72 @@ export interface Internship {
   saved: boolean;
   hidden: boolean;
   feedback: "relevant" | "not_relevant" | null;
+  tracker_status: TrackerStatus | null;
+}
+
+export type TrackerStatus =
+  | "Saved"
+  | "Applied"
+  | "Online Assessment"
+  | "Interview"
+  | "Offer"
+  | "Rejected"
+  | "Withdrawn";
+
+export interface TrackerCard {
+  id: string;
+  internship_id: string | null;
+  title: string;
+  company: string;
+  location: string;
+  deadline: string | null;
+  url: string | null;
+  status: TrackerStatus;
+  position: number;
+  notes: string | null;
+  resume_id: string | null;
+  applied_at: string | null;
+  next_step_at: string | null;
+  created_at: string;
+  updated_at: string;
+  allowed_transitions: TrackerStatus[];
+}
+
+export interface TrackerConfig {
+  statuses: TrackerStatus[];
+  transitions: Record<TrackerStatus, TrackerStatus[]>;
+}
+
+export interface TrackerSummary {
+  counts: Record<TrackerStatus, number>;
+  funnel: { stage: string; count: number }[];
+}
+
+export interface TrackerCardInput {
+  title: string;
+  company: string;
+  location: string;
+  deadline?: string | null;
+  url?: string | null;
+  status?: TrackerStatus;
+  notes?: string | null;
+  resume_id?: string | null;
+  applied_at?: string | null;
+  next_step_at?: string | null;
+}
+
+export interface TrackerCardPatch {
+  title?: string;
+  company?: string;
+  location?: string;
+  deadline?: string | null;
+  url?: string | null;
+  status?: TrackerStatus;
+  position?: number;
+  notes?: string | null;
+  resume_id?: string | null;
+  applied_at?: string | null;
+  next_step_at?: string | null;
 }
 
 export interface AuthResponse {
@@ -276,4 +342,49 @@ export async function updateInternshipAction(
     method: "PATCH",
     body: JSON.stringify(payload),
   });
+}
+
+export async function getTrackerConfig(): Promise<TrackerConfig> {
+  return request<TrackerConfig>("/tracker/config", { method: "GET" });
+}
+
+export async function listTrackerCards(): Promise<TrackerCard[]> {
+  return request<TrackerCard[]>("/tracker/cards", { method: "GET" });
+}
+
+export async function getTrackerSummary(): Promise<TrackerSummary> {
+  return request<TrackerSummary>("/tracker/summary", { method: "GET" });
+}
+
+export async function createTrackerCard(payload: TrackerCardInput): Promise<TrackerCard> {
+  return request<TrackerCard>("/tracker/cards", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function createTrackerCardFromInternship(
+  internshipId: string,
+  status: "Saved" | "Applied",
+): Promise<TrackerCard> {
+  return request<TrackerCard>(`/tracker/from-internship/${encodeURIComponent(internshipId)}`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function updateTrackerCard(
+  cardId: string,
+  payload: TrackerCardPatch,
+): Promise<TrackerCard> {
+  return request<TrackerCard>(`/tracker/cards/${encodeURIComponent(cardId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getTrackerCardHistory(
+  cardId: string,
+): Promise<{ id: string; from_status: TrackerStatus | null; to_status: TrackerStatus; changed_at: string }[]> {
+  return request(`/tracker/cards/${encodeURIComponent(cardId)}/history`, { method: "GET" });
 }

@@ -73,6 +73,12 @@ export default function AppShellPage() {
               Internships
             </Link>
             <Link
+              href="/tracker"
+              className="text-sm font-medium text-slate-700 hover:text-indigo-600"
+            >
+              Application tracker
+            </Link>
+            <Link
               href="/settings"
               className="text-sm font-medium text-slate-700 hover:text-indigo-600"
             >

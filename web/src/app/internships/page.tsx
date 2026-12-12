@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Internship, listInternships, updateInternshipAction } from "@/lib/api";
+import {
+  createTrackerCardFromInternship,
+  Internship,
+  listInternships,
+  updateInternshipAction,
+} from "@/lib/api";
 
 export default function InternshipsPage() {
   const [postings, setPostings] = useState<Internship[]>([]);
@@ -26,12 +31,52 @@ export default function InternshipsPage() {
     posting: Internship,
     action: { saved?: boolean; hidden?: boolean; feedback?: "relevant" | "not_relevant" | null },
   ) {
+    const previousPostings = postings;
     setBusyId(posting.id);
     setError("");
+    setPostings((current) =>
+      current.map((item) =>
+        item.id === posting.id
+          ? {
+              ...item,
+              ...action,
+              tracker_status:
+                action.saved === true && !item.tracker_status
+                  ? "Saved"
+                  : item.tracker_status,
+            }
+          : item,
+      ),
+    );
     try {
       await updateInternshipAction(posting.id, action);
       loadPostings();
     } catch (err) {
+      setPostings(previousPostings);
+      setError((err as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function markAsApplied(posting: Internship) {
+    const previousPostings = postings;
+    setBusyId(posting.id);
+    setError("");
+    setPostings((current) =>
+      current.map((item) =>
+        item.id === posting.id ? { ...item, tracker_status: "Applied" } : item,
+      ),
+    );
+    try {
+      const card = await createTrackerCardFromInternship(posting.id, "Applied");
+      setPostings((current) =>
+        current.map((item) =>
+          item.id === posting.id ? { ...item, tracker_status: card.status } : item,
+        ),
+      );
+    } catch (err) {
+      setPostings(previousPostings);
       setError((err as Error).message);
     } finally {
       setBusyId(null);
@@ -47,6 +92,9 @@ export default function InternshipsPage() {
         </div>
         <Link href="/app" className="text-sm font-medium text-slate-700 hover:text-indigo-600">
           Dashboard
+        </Link>
+        <Link href="/tracker" className="text-sm font-medium text-slate-700 hover:text-indigo-600">
+          Application tracker
         </Link>
       </div>
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -114,6 +162,19 @@ export default function InternshipsPage() {
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
+                disabled={
+                  busyId === posting.id ||
+                  (posting.tracker_status !== null && posting.tracker_status !== "Saved")
+                }
+                onClick={() => markAsApplied(posting)}
+                className="rounded-md border border-indigo-300 px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {posting.tracker_status && posting.tracker_status !== "Saved"
+                  ? `In tracker: ${posting.tracker_status}`
+                  : "Mark applied"}
+              </button>
+              <button
+                type="button"
                 disabled={busyId === posting.id}
                 aria-pressed={posting.saved}
                 onClick={() => updateAction(posting, { saved: !posting.saved })}
@@ -157,6 +218,9 @@ export default function InternshipsPage() {
                 Not relevant
               </button>
             </div>
+            <p className="mt-2 text-xs text-slate-500">
+              Marking applied only updates your tracker; it does not submit an application.
+            </p>
           </article>
         ))}
       </div>
