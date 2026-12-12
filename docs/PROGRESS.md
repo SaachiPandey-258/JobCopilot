@@ -14,7 +14,7 @@
 - [x] Added root `make check` and separate `make e2e` targets; documented local uv/PostgreSQL/check usage in README.
 - [x] Installed Playwright Chromium and passed both local e2e tests.
 - [x] Pushed remediation commits and confirmed GitHub Actions API, web, and e2e jobs are green.
-- [ ] Re-create milestone tags on verified commit `3d2aed2` and push them.
+- [x] Re-created and pushed milestone tags on verified commit `3d2aed2`.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
