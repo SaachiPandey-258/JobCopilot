@@ -56,7 +56,7 @@
 - [x] Added recorded-response tests for retry, fallback, invalid structured output, per-user cache isolation, and cache hits.
 - [x] Added `eval/evaluate_m4_llm.py`; its score denominator includes successful calls only, reports per-row status/success rate, and persists successful outputs by content hash. No hosted LLM evaluation was run during this task, so there is no valid M4 LLM accuracy score.
 
-## M7 (in progress)
+## M7 (complete)
 - [x] Confirmed `AGENTS.md` is absent from both the worktree and `HEAD`; proceeding with the explicit M7 scope and existing security decisions.
 - [x] Added section-labeled chunks for postings and reviewed resume evidence, local FastEmbed embeddings, Postgres full-text/dense/hybrid RRF ranking, and SQLite-backed unit-test coverage.
 - [x] Added the CSRF-protected evidence API; resume retrieval is restricted to the signed-in user's reviewed resume, and each result includes source chunk IDs, section labels, and scores.
@@ -66,7 +66,8 @@
 - [x] Added ranking-metric and invalid-label tests; API tests also cover CSRF, user isolation, strategy selection, and source citations.
 - [x] Applied and verified migration `0009` against local PostgreSQL 16/pgvector; smoke-tested FTS, dense-vector, and hybrid queries against PostgreSQL.
 - [x] `make check` passes: Ruff, strict mypy, 103 API tests, Web lint/typecheck, 9 Vitest tests, and production build. `make e2e` passes all 3 Playwright tests.
-- [ ] Run the final checks on the commit, push it, confirm GitHub Actions API/Web/e2e are green, and only then create/push `m7-done`.
+- [x] Pushed commit `a8da00bd1be53c3c17e4cd5b075f5c7ce54800e5`; GitHub Actions run [#26](https://github.com/SaachiPandey-258/JobCopilot/actions/runs/49017045770) passed API and Web/e2e jobs.
+- [x] Created and pushed `m7-done` on verified commit `a8da00bd1be53c3c17e4cd5b075f5c7ce54800e5`.
 
 ## M5 (in progress)
 - [x] Recorded the three M4 follow-ups above; they do not block M5.
@@ -100,6 +101,6 @@
 - [x] **M4: Internship ingestion and requirement extraction** — Free public ATS connectors, internship detector, deduplication, rules+LLM requirement extraction, CLI + list UI.
 - [x] **M5: Matching and the internship feed** — Hard filters, soft scoring, explanations, feed UI, save/hide/feedback.
 - [x] **M6: Kanban tracker** — Configurable 7-column board, status history, notes, resume/applied/follow-up dates, and manual card creation; verified on `cb64f67`.
-- [ ] **M7: RAG (grounded fit explanations) and evaluation** — `fastembed` + pgvector, FTS/dense/hybrid RRF retrieval, grounded fit explanations, `eval/` harness + `REPORT.md`.
+- [x] **M7: RAG (grounded fit explanations) and evaluation** — `fastembed` + pgvector, FTS/dense/hybrid RRF retrieval, extractive cited evidence, `eval/` harness + `M7_REPORT.md`; verified on `a8da00bd1be53c3c17e4cd5b075f5c7ce54800e5`.
 - [ ] **M8: The drafting agent** — Hand-written tool-calling loop, budgets, `agent_steps`, grounding verifier, adversarial prompt-injection tests.
 - [ ] **M9: Hardening, deployment and pilot** — Free-tier deployment, privacy/terms, account deletion, demo mode, pilot checklist, final README + demo script.
