@@ -30,6 +30,13 @@
 - [x] Pushed and confirmed GitHub Actions API, Web, and e2e jobs are green.
 - [x] **M4 complete** — marked verified on commit `1520a17b5ae73cbd523b787f18b7a2c44e4b44bb`.
 - [x] Pushed M4 coverage follow-up `c3f238d`; expanded API suite, 20-row CSV, and GitHub Actions API/web/e2e confirmed green.
+- [x] Added look-alike and full-time-negative detector tests plus `Fresher`, `Early Career`, and `Research Intern` positives.
+- [x] Added live `verify-company-tokens` and live-ingestion/label-generator CLIs; Greenhouse and Lever endpoints are allowlisted and rate-limited.
+- [x] Verified 20 of 25 candidate company entries; Groww works through the standard Greenhouse API and the separate EU HTML host returns 404, so no EU API host was added.
+- [x] Wrote 20 verified entries to `data/seed/company_tokens.yaml`; recorded five failures in `data/seed/failed_company_tokens.yaml`.
+- [x] Live ingested 549 postings: 26 internships, 20 India/remote, 523 filtered as non-internships, and 8 duplicate canonical matches.
+- [x] Generated 20 live randomized blind postings in `eval/m4_postings_labelling_live.csv`.
+- [x] Final API suite is green with 81 tests; Web lint/type/Vitest/build and 2 Playwright e2e tests are green.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.

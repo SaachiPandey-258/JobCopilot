@@ -10,9 +10,19 @@ from pydantic import BaseModel, Field
 from app.llm.client import LLMClient
 from app.onboarding.vocabulary import load_skills_vocabulary, normalize_skills
 
-INTERNSHIP_PATTERN = re.compile(
-    r"\b(intern(?:ship)?|interns|trainee|apprentice|co[- ]op|summer\s+analyst)\b",
-    re.IGNORECASE,
+NEGATIVE_INTERNSHIP_TITLE_PATTERNS = (
+    re.compile(r"\binternship\s+program\s+lead\b", re.I),
+    re.compile(r"\bcampus\s+recruiter\b", re.I),
+)
+POSITIVE_INTERNSHIP_TITLE_PATTERNS = (
+    re.compile(r"\bintern(?:ship)?s?\b", re.I),
+    re.compile(r"\btrainee\b", re.I),
+    re.compile(r"\bapprentice\b", re.I),
+    re.compile(r"\bco[- ]op\b", re.I),
+    re.compile(r"\bsummer\s+analyst\b", re.I),
+    re.compile(r"\bresearch\s+intern\b", re.I),
+    re.compile(r"\bfresher\b", re.I),
+    re.compile(r"\bearly\s+career\b", re.I),
 )
 REQUIREMENT_PATTERN = re.compile(
     r"\b(requirement|requirements|must|required|should|preferred)\b",
@@ -34,6 +44,8 @@ class ExtractedInternship(BaseModel):
     stipend_inr_month: int | None = None
     stipend_disclosed: bool = False
     remote: bool = False
+    duration: str | None = None
+    deadline: str | None = None
 
 
 def clean_html(value: object) -> str:
@@ -43,8 +55,13 @@ def clean_html(value: object) -> str:
 
 
 def is_internship(title: str, description: str) -> bool:
-    combined = f"{title}\n{description}"
-    return bool(INTERNSHIP_PATTERN.search(combined))
+    del description
+    cleaned = re.sub(r"\s+", " ", title).strip()
+    if not cleaned:
+        return False
+    if any(pattern.search(cleaned) for pattern in NEGATIVE_INTERNSHIP_TITLE_PATTERNS):
+        return False
+    return any(pattern.search(cleaned) for pattern in POSITIVE_INTERNSHIP_TITLE_PATTERNS)
 
 
 def dedupe_hash(company: str, title: str, location: str) -> str:
@@ -68,6 +85,27 @@ def extract_stipend(description: str) -> tuple[int | None, bool]:
     )
     monthly = amount * 1000 if in_thousands else amount
     return int(monthly), True
+
+
+def extract_duration(description: str) -> str | None:
+    match = re.search(
+        r"\b(\d{1,2}(?:\.\d)?[\s-]*(?:months?|weeks?|days?))"
+        r"(?:\s+(?:long|duration|internship))?\b",
+        description,
+        re.I,
+    )
+    return match.group(1).strip() if match else None
+
+
+def extract_deadline(description: str) -> str | None:
+    match = re.search(
+        r"\b(?:application\s+)?(?:deadline|apply\s+by|closes?|closing\s+date)"
+        r"\s*(?:is|by|on|:|-)?\s*"
+        r"(20\d{2}-\d{2}-\d{2}|(?:\d{1,2}\s+[A-Z][a-z]+\s+20\d{2}))",
+        description,
+        re.I,
+    )
+    return match.group(1).strip() if match else None
 
 
 def extract_skills(description: str) -> list[str]:
@@ -126,6 +164,8 @@ async def extract_internship(
         stipend_inr_month=stipend,
         stipend_disclosed=stipend_disclosed,
         remote=bool(re.search(r"\b(remote|work from home|wfh)\b", clean_description, re.I)),
+        duration=extract_duration(clean_description),
+        deadline=extract_deadline(clean_description),
     )
 
     required_missing = (
@@ -170,4 +210,6 @@ async def extract_internship(
     llm_result.stipend_inr_month = rules.stipend_inr_month
     llm_result.stipend_disclosed = rules.stipend_disclosed
     llm_result.remote = rules.remote or llm_result.remote
+    llm_result.duration = rules.duration or llm_result.duration
+    llm_result.deadline = rules.deadline or llm_result.deadline
     return llm_result, "llm", dedupe_hash(llm_result.company, llm_result.title, llm_result.location)

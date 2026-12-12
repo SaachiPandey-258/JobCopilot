@@ -17,6 +17,8 @@ class InternshipResponse(BaseModel):
     stipend_inr_month: int | None
     stipend_disclosed: bool
     remote: bool
+    duration: str | None
+    deadline: str | None
     url: str
     published_at: datetime | None
     is_internship: bool

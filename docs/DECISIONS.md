@@ -54,6 +54,7 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Why:** Official JSON endpoints are stable, keyless, and free. An exact-host allowlist prevents URL/redirect SSRF. HTML scraping would be brittle and is non-goal scope.
 - **Stipend/compensation:** Stipends are extracted only when an explicit monetary monthly stipend or range is present. Absence always yields `stipend_disclosed=false`; the system never guesses or converts an undisclosed value.
 - **Currency scope:** Non-INR stipends (including USD, GBP, EUR, and other currencies) are currently treated as undisclosed. The parser does not convert or infer an INR amount. Ashby was deliberately dropped as an M4 provider because its current public official endpoint format was not verifiable from the available official documentation; Greenhouse and Lever endpoint formats were verified and recorded above.
+- **Groww/Greenhouse EU host:** Groww's standard Greenhouse API at `boards-api.greenhouse.io/v1/boards/groww/jobs?content=true` works and returns EU-board job URLs. The separate `job-boards.eu.greenhouse.io/groww/jobs` HTML host returns 404, so no EU-only API host is needed. The EU host is not used for live ingestion.
 
 ## ADR-008: First-Party Proxy Rewrites, Hashed/Rotated Sessions, and Email+IP Throttling
 - **Milestone:** M2 (Auth Hardening)

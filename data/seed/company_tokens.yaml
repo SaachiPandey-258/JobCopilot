@@ -1,0 +1,26 @@
+# Verified public job-board tokens for M4 live ingestion.
+# Generated from candidate_company_tokens.yaml by live endpoint verification.
+
+greenhouse:
+  - { name: Karya, token: karya }
+  - { name: HackerRank, token: hackerrank }
+  - { name: Workato, token: workato }
+  - { name: Globalization Partners, token: globalizationpartners }
+  - { name: CommerceIQ, token: commerceiq }
+  - { name: Yugabyte, token: yugabyte }
+  - { name: Kulfi Collective, token: kulficollective }
+  - { name: CloudSEK, token: cloudsek }
+  - { name: Groww, token: groww }
+  - { name: TrueFoundry, token: truefoundry }
+
+lever:
+  - { name: FamPay, token: fampay }
+  - { name: Sprinto, token: Sprinto }
+  - { name: Zeta, token: zeta }
+  - { name: Drivetrain, token: drivetrain }
+  - { name: 100ms, token: 100ms }
+  - { name: Mactores, token: mactores }
+  - { name: Meesho, token: meesho }
+  - { name: Fi Money (Epifi), token: epifi }
+  - { name: Level AI, token: levelai }
+  - { name: HighLevel, token: gohighlevel }

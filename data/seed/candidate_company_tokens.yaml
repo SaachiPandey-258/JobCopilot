@@ -1,0 +1,43 @@
+# Candidate job-board tokens for JobCopilot (India-focused internships)
+# Source: web searches for public Greenhouse and Lever job pages that mention internships in India.
+# STATUS: UNVERIFIED. Every token comes from a URL seen in search results, but none has been
+# tested against the live APIs. Run the verify-tokens command and keep only the ones that return jobs.
+# Notes:
+#   - Lever tokens can be case-sensitive (for example "Sprinto").
+#   - Greenhouse has an EU host (job-boards.eu.greenhouse.io); the connector may need
+#     to support it for the entries marked eu_host.
+#   - Tech startups dominate this list; finance and consulting internships are mostly
+#     not on Greenhouse or Lever, so expect thin coverage for those roles.
+
+greenhouse:
+  - { name: Karya,                 token: karya }
+  - { name: HackerRank,            token: hackerrank }
+  - { name: Interview Kickstart,   token: interviewkickstart }
+  - { name: Workato,               token: workato }
+  - { name: Globalization Partners, token: globalizationpartners }
+  - { name: CommerceIQ,            token: commerceiq }
+  - { name: Yugabyte,              token: yugabyte }
+  - { name: Neysa,                 token: neysanetwork }
+  - { name: G2,                    token: g2crowd }
+  - { name: Kulfi Collective,      token: kulficollective }
+  - { name: CloudSEK,              token: cloudsek }
+  - { name: Groww,                 token: groww, eu_host: true }
+  - { name: TrueFoundry,           token: truefoundry }   # guessed from a listing; verify
+
+lever:
+  - { name: FamPay,                token: fampay }
+  - { name: Sprinto,               token: Sprinto }
+  - { name: Zeta,                  token: zeta }
+  - { name: Drivetrain,            token: drivetrain }
+  - { name: 100ms,                 token: 100ms }
+  - { name: Mactores,              token: mactores }
+  - { name: CleverTap,             token: clevertap }
+  - { name: Meesho,                token: meesho }
+  - { name: Fi Money (Epifi),      token: epifi }
+  - { name: Stable Money,          token: stable-money1 }
+  - { name: Level AI,              token: levelai }
+  - { name: HighLevel,             token: gohighlevel }   # guessed from a listing; verify
+
+# Seen but NOT supported yet (other applicant-tracking systems):
+#   Rippling: Sanas, ThoughtSpot | Kula: PlumHQ
+# Do NOT add: leverdemo (a demo board with fake jobs), jobgether (a recruiting aggregator).

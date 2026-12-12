@@ -9,6 +9,8 @@ import pytest
 from app.internships.connectors import SSRFError, validate_public_url
 from app.internships.extractor import (
     ExtractedInternship,
+    extract_deadline,
+    extract_duration,
     extract_internship,
     extract_stipend,
     is_internship,
@@ -22,6 +24,9 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def test_ssrf_allowlist_accepts_only_provider_hosts() -> None:
     assert validate_public_url(
         "https://boards-api.greenhouse.io/v1/boards/acme/jobs"
+    ).startswith("https://")
+    assert validate_public_url(
+        "https://job-boards.eu.greenhouse.io/groww/jobs"
     ).startswith("https://")
     for url in (
         "http://boards-api.greenhouse.io/v1/boards/acme/jobs",
@@ -55,6 +60,15 @@ def test_recorded_lever_fixture_parses_official_format() -> None:
 def test_stipend_requires_explicit_disclosure_and_never_guesses() -> None:
     assert extract_stipend("Competitive compensation; details discussed later") == (None, False)
     assert extract_stipend("This is a remote unpaid internship") == (None, False)
+
+
+def test_duration_and_deadline_extraction() -> None:
+    assert extract_duration("Duration: 3 months") == "3 months"
+    assert extract_duration("A 12-week internship") == "12-week"
+    assert extract_duration("No fixed duration") is None
+    assert extract_deadline("Application deadline: 2027-01-31") == "2027-01-31"
+    assert extract_deadline("Apply by 15 March 2027") == "15 March 2027"
+    assert extract_deadline("Applications accepted on a rolling basis") is None
 
 
 @pytest.mark.parametrize(
@@ -108,6 +122,9 @@ def test_distinct_stipend_cases(text: str, expected: tuple[int | None, bool]) ->
         ("Machine Learning Internship", "", True),
         ("Trainee Analyst", "", True),
         ("Interns - Backend", "", True),
+        ("Research Intern", "", True),
+        ("Fresher - Software Engineer", "", True),
+        ("Early Career Developer", "", True),
         ("Senior Software Engineer", "Build production APIs", False),
         ("Software Developer", "This is a full-time role", False),
         ("Summer Intern", "", True),
@@ -115,6 +132,25 @@ def test_distinct_stipend_cases(text: str, expected: tuple[int | None, bool]) ->
 )
 def test_internship_title_detector_cases(title: str, description: str, expected: bool) -> None:
     assert is_internship(title, description) is expected
+
+
+@pytest.mark.parametrize(
+    ("title", "description"),
+    [
+        ("Internal Audit Analyst", ""),
+        ("Internal Tools Engineer", ""),
+        ("International Sales Manager", ""),
+        ("Internet Security Analyst", ""),
+        ("Internship Program Lead", ""),
+        ("Campus Recruiter", "Manage the internship and graduate program"),
+        ("Full-Time Engineer", "We offer a summer internship program"),
+    ],
+)
+def test_internship_detector_rejects_lookalikes_and_full_time_roles(
+    title: str,
+    description: str,
+) -> None:
+    assert is_internship(title, description) is False
 
 
 def test_internship_detector_and_rules_extraction() -> None:

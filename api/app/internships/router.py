@@ -87,6 +87,8 @@ async def list_internships(
             url=row.url,
             published_at=row.published_at,
             is_internship=row.is_internship,
+            duration=row.duration,
+            deadline=row.deadline,
         )
         for row in rows
     ]
@@ -159,6 +161,8 @@ async def ingest_internships(
         internship.stipend_inr_month = extracted.stipend_inr_month
         internship.stipend_disclosed = extracted.stipend_disclosed
         internship.remote = extracted.remote
+        internship.duration = extracted.duration
+        internship.deadline = extracted.deadline
         internship.url = str(posting["url"])
         internship.published_at = _posting_datetime(posting)
         internship.is_internship = is_internship(extracted.title, extracted.description)

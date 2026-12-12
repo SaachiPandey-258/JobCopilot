@@ -24,6 +24,8 @@ class Internship(Base):
     stipend_inr_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     stipend_disclosed: Mapped[bool] = mapped_column(Boolean, nullable=False)
     remote: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    duration: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    deadline: Mapped[str | None] = mapped_column(String(100), nullable=True)
     url: Mapped[str] = mapped_column(String(1000), nullable=False)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     first_seen_at: Mapped[datetime] = mapped_column(

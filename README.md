@@ -69,7 +69,14 @@ The M4 API supports public, unauthenticated Greenhouse and Lever postings:
 ```bash
 python api/scripts/ingest_internships.py greenhouse <board-token>
 python api/scripts/ingest_internships.py lever <site-token>
+python api/scripts/ingest_internships.py --all --board data/seed/company_tokens.yaml
+cd api && .venv/bin/python scripts/verify_company_tokens.py --candidates ../data/seed/candidate_company_tokens.yaml --delay-seconds 1
+cd api && DATABASE_URL='postgresql+asyncpg://jobcopilot:jobcopilot_dev_password@127.0.0.1:5432/jobcopilot' DATABASE_URL_SYNC='postgresql+psycopg://jobcopilot:jobcopilot_dev_password@127.0.0.1:5432/jobcopilot' .venv/bin/python scripts/live_ingest_and_report.py --board ../data/seed/company_tokens.yaml --live-output ../data/seed/live_internships.json --labelling-output ../eval/m4_postings_labelling_live.csv
 ```
+
+The live labelling file uses real postings and hides extraction predictions. All expected
+fields use `not stated` until the owner supplies labels. Label it with
+`eval/M4_LABELLING.md`.
 
 The CLI/`POST /internships/ingest` fetches only allowlisted HTTPS hosts. Provider output is
 parsed with rules first and optionally sent to the configured LLM only when required fields

@@ -3,8 +3,10 @@
 import argparse
 import asyncio
 import json
+from pathlib import Path
 
 import httpx
+import yaml
 
 from app.internships.connectors import fetch_greenhouse, fetch_lever
 from app.internships.extractor import extract_internship
@@ -50,9 +52,29 @@ async def ingest(provider: str, token: str) -> list[dict[str, object]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ingest internships from a public ATS")
-    parser.add_argument("provider", choices=["greenhouse", "lever"])
-    parser.add_argument("token", help="Greenhouse board token or Lever site token")
+    parser.add_argument("provider", nargs="?", choices=["greenhouse", "lever"])
+    parser.add_argument("token", nargs="?", help="Greenhouse board token or Lever site token")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Read all verified entries from data/seed/company_tokens.yaml",
+    )
+    parser.add_argument(
+        "--board",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "data" / "seed" / "company_tokens.yaml",
+    )
     args = parser.parse_args()
+    if args.all:
+        data = yaml.safe_load(args.board.read_text())
+        output: list[dict[str, object]] = []
+        for provider in ("greenhouse", "lever"):
+            for entry in data.get(provider, []):
+                output.extend(asyncio.run(ingest(provider, str(entry["token"]))))
+        print(json.dumps(output, indent=2))
+        return
+    if not args.provider or not args.token:
+        parser.error("provider and token are required unless --all is used")
     print(json.dumps(asyncio.run(ingest(args.provider, args.token)), indent=2))
 
 

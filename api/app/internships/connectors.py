@@ -5,7 +5,15 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
-ALLOWED_HOSTS = frozenset({"boards-api.greenhouse.io", "api.lever.co", "api.eu.lever.co"})
+ALLOWED_HOSTS = frozenset(
+    {
+        "boards-api.greenhouse.io",
+        "job-boards.eu.greenhouse.io",
+        "api.lever.co",
+        "api.eu.lever.co",
+    }
+)
+USER_AGENT = "JobCopilot-M4-TokenVerification/1.0 (+https://github.com/SaachiPandey-258/JobCopilot)"
 
 
 class SSRFError(ValueError):
@@ -29,12 +37,26 @@ def validate_public_url(url: str) -> str:
     return url
 
 
-async def fetch_greenhouse(token: str, client: httpx.AsyncClient) -> list[dict[str, object]]:
+async def fetch_greenhouse(
+    token: str,
+    client: httpx.AsyncClient,
+    *,
+    eu_host: bool = False,
+) -> list[dict[str, object]]:
     clean = quote(token.strip(), safe="")
-    url = validate_public_url(
-        f"https://boards-api.greenhouse.io/v1/boards/{clean}/jobs?content=true"
+    if eu_host:
+        url = validate_public_url(
+            f"https://job-boards.eu.greenhouse.io/{clean}/jobs"
+        )
+    else:
+        url = validate_public_url(
+            f"https://boards-api.greenhouse.io/v1/boards/{clean}/jobs?content=true"
+        )
+    response = await client.get(
+        url,
+        follow_redirects=False,
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
     )
-    response = await client.get(url, follow_redirects=False)
     response.raise_for_status()
     payload = response.json()
     jobs = payload.get("jobs") if isinstance(payload, dict) else None
@@ -47,7 +69,11 @@ async def fetch_lever(token: str, client: httpx.AsyncClient) -> list[dict[str, o
     host = "api.eu.lever.co" if region else "api.lever.co"
     site = clean[3:] if region else clean
     url = validate_public_url(f"https://{host}/v0/postings/{site}?mode=json&limit=100")
-    response = await client.get(url, headers={"Accept": "application/json"}, follow_redirects=False)
+    response = await client.get(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        follow_redirects=False,
+    )
     response.raise_for_status()
     payload = response.json()
     return [job for job in payload if isinstance(job, dict)] if isinstance(payload, list) else []

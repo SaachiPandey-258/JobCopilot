@@ -1,0 +1,11 @@
+# Candidate tokens that did not verify via public endpoints.
+# Keep for audit only; not used by the live ingestion board.
+
+greenhouse:
+  - { name: Interview Kickstart, token: interviewkickstart, reason: "404 Not Found" }
+  - { name: Neysa, token: neysanetwork, reason: "404 Not Found" }
+  - { name: G2, token: g2crowd, reason: "404 Not Found" }
+
+lever:
+  - { name: CleverTap, token: clevertap, reason: "404 Not Found" }
+  - { name: Stable Money, token: stable-money1, reason: "502 Bad Gateway" }
