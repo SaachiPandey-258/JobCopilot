@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "id": 501,
+      "title": "Software Engineering Intern",
+      "updated_at": "2026-12-10T10:00:00Z",
+      "absolute_url": "https://boards.greenhouse.io/example/jobs/501",
+      "location": {"name": "Bangalore, India"},
+      "content": "<p>Join our Python and FastAPI team.</p><p>Requirements: strong Python knowledge; experience with PostgreSQL is preferred.</p><p>Stipend: ₹25,000 per month.</p>"
+    }
+  ],
+  "meta": {"total": 1}
+}

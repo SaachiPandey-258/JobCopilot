@@ -8,6 +8,7 @@ from alembic import context
 from app.auth import models as auth_models  # noqa: F401
 from app.core.config import settings
 from app.db.base import Base
+from app.internships import models as internship_models  # noqa: F401
 from app.onboarding import models as onboarding_models  # noqa: F401
 from app.resumes import models as resume_models  # noqa: F401
 

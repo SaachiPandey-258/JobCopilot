@@ -62,6 +62,24 @@ make check
 This runs API Ruff, mypy, and pytest, plus Web ESLint, TypeScript, Vitest, and Next.js build.
 Run Playwright separately with `make e2e` (and first run `npx --prefix web playwright install --with-deps chromium` if needed).
 
+## M4 Internship Ingestion
+
+The M4 API supports public, unauthenticated Greenhouse and Lever postings:
+
+```bash
+python api/scripts/ingest_internships.py greenhouse <board-token>
+python api/scripts/ingest_internships.py lever <site-token>
+```
+
+The CLI/`POST /internships/ingest` fetches only allowlisted HTTPS hosts. Provider output is
+parsed with rules first and optionally sent to the configured LLM only when required fields
+remain empty. Stipends are recorded only when explicitly disclosed as INR/month; absent
+stipends set `stipend_disclosed=false`.
+
+For extraction accuracy work, label `eval/m4_postings_labelling.csv` using
+`eval/M4_LABELLING.md`. Tests use only recorded fixtures in `api/tests/fixtures/` and never
+make live HTTP calls.
+
 ## Documentation
 - [docs/PROGRESS.md](docs/PROGRESS.md) — Milestone checklist
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records

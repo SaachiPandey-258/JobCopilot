@@ -46,6 +46,14 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Alternatives:** Auto-merging on verified Google email; integrating an SMTP/email provider.
 - **Why:** (1) Prevents pre-hijacking or unexpected credential-provider confusion; explicit linking after password sign-in is safer. (2) Sending any email is a hard non-goal in this build.
 
+## ADR-010: Public ATS Connectors, Strict Host Allowlists, and Rules-First M4 Extraction
+- **Milestone:** M4
+- **Decision:** Support only publicly documented, unauthenticated Greenhouse Job Board and Lever Postings APIs. Greenhouse requests use `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`; Lever requests use `GET https://api.lever.co/v0/postings/{site}?mode=json&limit=...` (EU uses `https://api.eu.lever.co/v0/postings/{site}?mode=json&limit=...`). Fetching is HTTPS-only, redirects are disabled, and the destination hostname must exactly match an allowlist. M4 uses rules-first extraction and calls the configured LLM only when required fields remain empty.
+- **Official sources:** [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html) (list and retrieve formats, `content=true`, public unauthenticated reads); [Lever Postings API repository](https://github.com/lever/postings-api) (API format, global/EU hosts, `mode=json`, pagination with `skip`/`limit`, published postings only).
+- **Alternatives:** Scraping ATS-hosted HTML or broad third-party aggregators.
+- **Why:** Official JSON endpoints are stable, keyless, and free. An exact-host allowlist prevents URL/redirect SSRF. HTML scraping would be brittle and is non-goal scope.
+- **Stipend/compensation:** Stipends are extracted only when an explicit monetary monthly stipend or range is present. Absence always yields `stipend_disclosed=false`; the system never guesses or converts an undisclosed value.
+
 ## ADR-008: First-Party Proxy Rewrites, Hashed/Rotated Sessions, and Email+IP Throttling
 - **Milestone:** M2 (Auth Hardening)
 - **Decision:** Proxy browser API calls through Next.js `/api/*` rewrites (`API_INTERNAL_URL`), hash session tokens with SHA-256 at rest and rotate on login, equalize login timing with a dummy Argon2id check, key account throttling on `email+IP` alongside a separate per-IP limit with `TRUSTED_PROXY_HOPS`, and enforce PKCE (`S256`) + `nonce` on Google OIDC.

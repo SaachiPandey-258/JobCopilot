@@ -67,6 +67,12 @@ export default function AppShellPage() {
               Resumes
             </Link>
             <Link
+              href="/internships"
+              className="text-sm font-medium text-slate-700 hover:text-indigo-600"
+            >
+              Internships
+            </Link>
+            <Link
               href="/settings"
               className="text-sm font-medium text-slate-700 hover:text-indigo-600"
             >

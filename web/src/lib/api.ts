@@ -70,6 +70,23 @@ export interface RoleMappingResponse {
   mappings: RoleMappingEntry[];
 }
 
+export interface Internship {
+  id: string;
+  source: string;
+  company: string;
+  title: string;
+  location: string;
+  description: string;
+  skills: string[];
+  requirements: string[];
+  stipend_inr_month: number | null;
+  stipend_disclosed: boolean;
+  remote: boolean;
+  url: string;
+  published_at: string | null;
+  is_internship: boolean;
+}
+
 export interface AuthResponse {
   user: UserProfile;
   csrf_token: string;
@@ -223,4 +240,8 @@ export async function updateRoleMapping(payload: {
     method: "PUT",
     body: JSON.stringify(payload),
   });
+}
+
+export async function listInternships(): Promise<Internship[]> {
+  return request<Internship[]>("/internships", { method: "GET" });
 }

@@ -16,6 +16,12 @@
 - [x] Pushed remediation commits and confirmed GitHub Actions API, web, and e2e jobs are green.
 - [x] Re-created and pushed milestone tags on verified commit `3d2aed2`.
 
+## M4 (2026-12-12)
+- [x] Added the M4 internship migration, ORM model, API schemas, and public ATS normalization foundations.
+- [x] Added exact-host SSRF validation for Greenhouse and Lever with recorded-fixture-only tests.
+- [x] Added rules-first internship detection, requirement/skill extraction, explicit-INR stipend handling, and untrusted job-description LLM prompts.
+- [x] API verification is green with 28 tests; next: complete API/list UI wiring, add web validation, and run migration 0005.
+
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
 - [x] **M2: Onboarding and preferences** — Auth hardening (first-party `/api/*` proxy, timing equalization, `email+IP` + IP throttling, `TRUSTED_PROXY_HOPS`, hashed/rotated sessions, PKCE+nonce), 370-skill vocabulary + aliases, role taxonomy, preferences API, onboarding wizard, Settings page, route guard, Playwright e2e tests.
