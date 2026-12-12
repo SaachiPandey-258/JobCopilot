@@ -78,8 +78,11 @@ test.describe("Onboarding wizard e2e", () => {
     await page.getByRole("button", { name: /save & continue/i }).click();
 
     await expect(page).toHaveURL(/\/app/);
-    await expect(page.getByText("JavaScript")).toBeVisible();
-    await expect(page.getByText("Backend")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Find your next opportunity." })).toBeVisible();
+    expect(savedPrefs.skills).toContain("JavaScript");
+    expect(savedPrefs.roles).toContain("Backend");
+    expect(savedPrefs.locations).toContain("Mumbai");
+    expect(savedPrefs.min_stipend_inr_month).toBe(20000);
   });
 
   test("allows editing preferences later in /settings", async ({ page }) => {

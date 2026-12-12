@@ -217,6 +217,10 @@ def test_distinct_stipend_cases(text: str, expected: tuple[int | None, bool]) ->
         ("Senior Software Engineer", "Build production APIs", False),
         ("Software Developer", "This is a full-time role", False),
         ("Summer Intern", "", True),
+        ("Graduate Programme - Technology", "", True),
+        ("2027 Graduate Program, Analytics", "", True),
+        ("Summer Associate, Strategy", "", True),
+        ("Working Student, Data", "", True),
     ],
 )
 def test_internship_title_detector_cases(title: str, description: str, expected: bool) -> None:
@@ -231,6 +235,8 @@ def test_internship_title_detector_cases(title: str, description: str, expected:
         ("International Sales Manager", ""),
         ("Internet Security Analyst", ""),
         ("Internship Program Lead", ""),
+        ("Graduate Programme Manager", ""),
+        ("Graduate Engineer, Platform", ""),
         ("Campus Recruiter", "Manage the internship and graduate program"),
         ("Full-Time Engineer", "We offer a summer internship program"),
         ("Campus Crew Ambassador", "Student Program"),

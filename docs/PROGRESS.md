@@ -126,3 +126,76 @@
 - [x] **M7: RAG (grounded fit explanations) and evaluation** — `fastembed` + pgvector, FTS/dense/hybrid RRF retrieval, extractive cited evidence, `eval/` harness + `M7_REPORT.md`; verified on `a8da00bd1be53c3c17e4cd5b075f5c7ce54800e5`.
 - [x] **M8: The drafting agent** — Bounded tool loop, redaction, citation verification, review/edit/attach UI, synthetic evaluation, and security tests; verified on `ff9c4305f78310dab33d83c630044886bca71164` and tagged `m8-done`.
 - [ ] **M9: Hardening, deployment and pilot** — Free-tier deployment, privacy/terms, account deletion, demo mode, pilot checklist, final README + demo script.
+
+## U1 · Desktop website shell
+
+- Implemented on ui-redesign. Draft PR #1 targets main for CI and remains unmerged.
+- Original text wordmark, shared navbar and profile controls, active links, footer, skip link, unified focus ring and consistent page spacing. Menu collapses at 768px and below with Escape and focus restoration.
+- Shared Button, Input, Card, Badge, LoadingState, ErrorState with Retry and EmptyState. Used throughout the touched page controls and page states.
+- Fixed structured signup validation and initial feed empty-state flash, with Vitest and Playwright regressions.
+- Non-auth page-load failures offer retry. Sign-out shows pending state and actionable failure feedback.
+- Desktop-first decision recorded in ADR-016. Retained the desktop Kanban board.
+- Local make check passed with 108 API tests and 16 web tests, lint, typecheck and production build. Playwright is delegated to the owner's terminal as requested, with CI verification tracked on draft PR #1.
+- Captured all nine pages at 1280px and 768px, expanded tablet navigation and one 390px no-breakage image. See UI_AUDIT.md for evidence links.
+- Manual review should cover visual spacing, keyboard traversal and the horizontally scrollable Kanban. No live third-party OAuth or hosted generation was exercised. Synthetic local test accounts remain in the development database.
+- U2 has not started.
+
+- Retry buttons explicitly avoid implicit form submission. A regression test checks that a form is submitted once per Retry click.
+- CI passed on implementation/test revision ea8553c, including all nine Playwright tests. Run https://github.com/SaachiPandey-258/JobCopilot/actions/runs/49027158821. The first UI run caught a test locator tied to the changing Menu/Close label. The corrected test retains trigger identity and verifies keyboard open, Escape, focus return and overflow.
+
+## R1 · Shell, home and internship browsing
+
+- R1–R4 replace the former U2–U4 plan. This pass implements R1 only.
+- Shared sticky navigation with avatar dropdown, one header geometry, neutral styling and primary-button accent. Removed duplicate page navigation.
+- Useful signed-in home with search, six compact matches, a small application summary and a resume upload prompt.
+- Aligned internship search and filters, sorting, result count and compact cards with icon actions. Existing detail workflows remain accessible behind a keyboard-accessible card action while R2/R3 await authorization.
+- Diagnosed the reported empty feed. Only two internships matched Mumbai under the old location gate, and both had been hidden. Stipend did not exclude them because undisclosed amounts were permitted. See UI_AUDIT.md for exact counts.
+- Preferences now influence rank. Explicit Hide and browser filters remain user-controlled. Counts and one-click restoration explain exclusions.
+- Preserved existing regression coverage while updating tests for changed navigation and copy. Added ranking, filtering, sorting, home, keyboard panel and shared-header coverage.
+- Local make check passed with 109 API tests and 20 Vitest tests, lint, typecheck and build. CI runs all 12 Playwright tests on draft PR #1.
+- Captured 1280px and 768px review screenshots, tablet navigation and one 390px usability check. No real resumes or credentials were added.
+
+## R2 · Job detail and "Check my resume"
+
+- Job detail side panel: details, an "Apply on company site" link (the accent-coloured primary action), Save, and "I applied" with a line explaining that nothing is sent. Long descriptions are clamped behind "Show full description". Relevant, Not relevant and Hide were removed from the panel (Hide stays on the card).
+- "Check my resume" (backend `app/fit`): half-point score out of 5 from the documented, config-weighted rubric in [FIT_RUBRIC.md](FIT_RUBRIC.md). Requirement rows say Covered or Missing with at most one short supporting resume line. Up to five suggestions, each ending "Add this only if you genuinely have it." where it names something the resume lacks. A note says it is an estimate, not an ATS score.
+- The resume is chosen automatically (highest score, then the Default resume, then newest). "Using: X (change)" lets the user pick another. Every resume the user uploaded is usable, whatever its old status, so the check does not wait for a review step.
+- "Not right?" flags a requirement for one posting, stores it as feedback (`requirement_feedback`), recomputes the score and shows "Removed from your score" with Restore.
+- "Write a short note": one click, an editable text box and a Copy button. No approval step. The grounding verifier still drops any model claim that is not an exact excerpt of a retrieved resume line. Without AI it says so plainly and builds the note from resume lines.
+- Backend is user-scoped, CSRF-protected, rate limited (30 checks and 6 notes a minute per user, in process) and cached by content hash (`fit_cache`, migration 0011). Resume text is not logged. Personal details are redacted before any hosted model call. A log-capture test covers this.
+- Tests added: 27 rubric/row/suggestion/injection/sanity tests and 21 API tests (ownership, CSRF, rate limit, cache, feedback, note, verifier, prompt injection, redaction, logs); 8 Vitest tests; 1 Playwright flow (check, change resume, flag, note, copy, apply, 390px overflow).
+- The old review-gated draft screen no longer exists in the UI. Its two Vitest tests and its Playwright flow described that removed screen, so they were replaced by the tests above. The Playwright file keeps the assertion that a tracker card holding a saved note still renders it. The old `/agent/drafts/*` and `/retrieval/evidence` API routes and their tests are untouched and no longer used by the UI.
+- Screenshots (1280px and 768px): [detail](r2/detail-1280.jpg), [check](r2/check-1280.jpg), [more rows and suggestions](r2/check-more-1280.jpg), [note](r2/note-1280.jpg), and the same four at [768px](r2/detail-768.jpg), [768](r2/check-768.jpg), [768](r2/check-more-768.jpg), [768](r2/note-768.jpg). Captured against a real local API and the ingested postings with a synthetic account and the synthetic sample resume.
+- Not verified: a hosted model call (none was made; the note's AI path is covered with a scripted model only), a real clipboard on Safari or Firefox, a full keyboard-only pass through the new panel (it reuses the existing focus trap), and the live GitHub CI result for the final commit (recorded below when known).
+
+## Autonomous run (feed, R3, R4, LLM check, deploy): status for a take-over agent
+
+Working style for this run: no screenshots, short reports, one full test run per stage.
+
+### 1 · Feed count — done
+- Funnel (local database, after this run): 944 postings from 21 company boards; 40 detected as internships; 30 located in India, 3 more remote-only (not India-specific), 7 abroad. For a Product Management + Mumbai + ₹15,000 user: 8 internships have "product" in the title, 2 are in Mumbai (HR and sales, not product), none match all three. No posting states a stipend, so the minimum cannot exclude anything unless the user picks the Stipend filter on the feed.
+- Nothing hard-excludes by preference in the API (preferences scale the rank by 0.8 to 1.0) and the web filter "Preferred only" is off by default. The real limit is supply: Greenhouse and Lever boards for Indian companies carry few internships.
+- Detector: now also accepts "graduate programme/program/scheme", "summer associate", "working student"; rejects "graduate programme manager/lead/coordinator". Tests added. The live labelled set still scores the same on title/duration/deadline; skills F1 is 0.52 (it was recorded as 0.45 before; the earlier file was stale).
+- Boards: about 230 candidate tokens were checked against the public APIs; 43 + 7 worked but only Paytm (9 India internships) and Rubrik (2) add India internships, so only those two were added. Pinterest, Agoda, Dropbox and others work but their internships are outside India.
+- Owner-side keys that would add the most: Adzuna (India endpoint) and Jooble. Both need free API keys the owner must create; none were added.
+
+### R3 · Resumes — done (migration 0012)
+- A resume is used the moment it is parsed. Status is always "ready". The review gate and the "Reviewed" wording are gone from API and UI; old `PUT /resumes/{id}/review` still works and behaves like `PUT /resumes/{id}`.
+- Cards: `parsed.entries` holds one card per experience, project, education and certification (title, dates, bullets). The flat lists remain for older readers. Old resumes get cards on read and in the migration.
+- Evidence: one resume bullet is one evidence item (one chunk). A skills item remains as one line.
+- Role-to-resume mapping removed (`/resumes/role-mapping`, resolver). One Default resume: first upload becomes the default; "Make default"; deleting the default promotes the newest.
+- Migration 0012 run on the local database with a backup taken first (upgrade, downgrade, upgrade all fine).
+- Tests: parser/cards/evidence/default/ownership/CSRF/old-resume (API), 5 Vitest, 1 Playwright. Two old tests (review-before-evidence and the role resolver) were replaced because the behaviour they described was removed on purpose.
+
+### R4 · Tracker — done
+- Compact cards (title, company, location, deadline), click opens a side drawer (status select, notes, resume used, dates, open posting, saved note as plain text). Drag and drop plus the status select. "+ Add" form (title, company, location, optional link, status). Seven columns fit inside 1280px (checked in Playwright). The summary tiles and funnel were removed (counts stay in column headings). No "M6" string exists in the UI.
+- Old Vitest/Playwright tracker tests were updated to the new controls (same behaviours: notes rendered as text, status move, rollback on failure, move survives reload); new tests for drag, "+ Add", no stats.
+
+### 3 · Hosted model cross-check — partly done, one step blocked
+- Found and fixed: the configured model names were retired (every call returned HTTP 404 on Gemini and Groq). Defaults are now `gemini-flash-lite-latest`, fallback `gemini-3.5-flash-lite`, Groq `openai/gpt-oss-20b`. A key check against each provider's model list returned 200, so both keys are valid.
+- Held-out extraction (13 held-out labelled postings, 7 evaluated before the cap): rules-only skills F1 0.552, hosted model 0.607 (precision 0.567 vs 0.500, recall 0.654 vs 0.615); stipend, duration and deadline 7/7 for both. Seven rows is far too few to claim a real difference. The remaining rows were skipped because of the call cap, not failed.
+- Drafting: the real model chose "check claims" with no claims as its very first step, which aborted the whole draft and used the deterministic fallback (grounded, 3 exact resume lines). Fixed by telling the model the next required step and allowing one retry after an invalid action. This fix is unit-tested with a scripted model but was NOT confirmed against the real model: the confirming run was blocked and is the one open item. Command: `PYTHONPATH=api api/.venv/bin/python api/scripts/llm_crosscheck.py --max-calls 8 --draft-calls 8` from the repo root (synthetic resume only, hard call cap, key never printed).
+- Honest accounting of calls: many provider requests were spent while the model names were wrong (all returned 404, no tokens used) plus about 20 real requests, so the stated cap of about 10 was exceeded by the debugging.
+
+### 4 · Deploy (M9) — files ready, nothing deployed
+- See [DEPLOY.md](DEPLOY.md): hosts, measurements, rollback, and the numbered owner checklist. Added: production settings guard, account export and deletion (Settings, "Your data"), privacy note page, usage metrics, upload rate limit, no-embedding fallback, `deploy/api.Dockerfile` (model baked in), `deploy/render.yaml`, `scripts/smoke_test.sh` (run against a local production build: 12/12 ok).

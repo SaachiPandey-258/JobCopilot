@@ -107,3 +107,45 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Why:** The workflow assists with drafting while keeping the user in control and grounding every saved claim in inspected resume evidence. Exact normalized excerpts and source chunk IDs make grounding testable, including after user edits.
 - **Limits and privacy:** Posting text, redacted resume evidence, and prior model proposals are delimited as untrusted in each prompt. Personal identifiers are redacted before hosted calls and resume content is never logged. Step, estimated-token, output-token, timeout, and persistent UTC user/global daily-call limits are enforced. The content-hash cache is user-scoped; failed/cap-limited runs are not cacheable.
 - **Evaluation:** `eval/evaluate_m8.py` scores 10 successful synthetic recorded postings and excludes one failed fixture. It reports a 10% unsupported-claim rate and 100% evidence requirement coverage. This small synthetic check validates the verifier path only; it is not a real-user quality estimate. Tests make no live HTTP or LLM calls.
+
+## ADR-016 · Desktop website design
+
+- U1, 13 December 2026. This is a desktop-first website, not a mobile app.
+- Prioritize typography, spacing and navigation at 1280px and larger. Adapt the layout at 768px with a keyboard-accessible collapsed menu. At 390px ensure usable controls and no document overflow. No bottom tab bar.
+- Keep the desktop Kanban board. Horizontal scrolling is acceptable on narrow screens.
+- Use an original text wordmark, system fonts, white and neutral surfaces, and one blue accent. No external brand assets, fonts, icons or imagery are included.
+- Use shared loading, error with Retry, and empty states. Keep API contracts unchanged.
+
+## ADR-017 · R1 browsing and preference ranking
+
+13 December 2026. R1–R4 supersede the former U2–U4 redesign stages. Implement and pause after each stage. R1 covers the shell, signed-in home and internship browsing. The deterministic resume rubric and note workflow belong to R2, resume schema and review-gate removal to R3, and tracker changes to R4.
+
+Use white and near-black, grey borders and grey badges. Reserve the accent for the primary action and active navigation indicator. The shared sticky navbar uses an 80px desktop header and 72px tablet header on every route, with one content grid. Desktop remains primary.
+
+Preferences rank internships rather than excluding them. Existing skill and semantic similarity form the base score. Multiply it by 0.8 + 0.1 for a location preference match + 0.1 for a stipend preference match. Location matching preserves relocation and remote choices. Unknown stipends match only when the user permits undisclosed stipends. These choices affect rank and the optional preferred-only view. The score remains an ordering signal, not a probability of success.
+
+Keep Hide as an explicit exclusion and preserve per-user actions. Show the hidden count with a reversible Show hidden control. Browser filters are explicit and use the entire authorized list of internships, including hidden rows returned with the existing include_hidden option. The optional matches_preferences response field is additive. Existing response fields and action contracts remain intact. The standalone strict matching mode remains tested for comparison with the previous behavior.
+
+Search includes title, company and description. Role and location are exact user-selected values from the available posting set. An explicit stipend minimum requires a known amount. Empty-state diagnosis reports the largest independent exclusion count from the visible base set, with a single reset. Ties use the filter order. No hosted model or external ingestion is required for browsing.
+
+## ADR-018 · Deterministic resume check and unreviewed resumes
+
+13 December 2026. R2 adds "Check my resume" and a short note.
+
+- **Score.** A deterministic, config-weighted rubric (see [FIT_RUBRIC.md](FIT_RUBRIC.md)) gives 0 to 5 in half points. No model scores anything, so results are testable, cacheable and explainable. It is labelled an estimate, not an ATS score. The existing 0 to 100 "match" on cards is a ranking signal for ordering the feed and is not the same thing; the card shows it as a percentage and the check shows the 5-point fit. Reconciling the two is left for a later stage.
+- **Resumes.** The check reads the parsed content of any resume the user has uploaded. It does not require the old "reviewed" status, because the product no longer has a review gate. R3 will remove the gate and the role-to-resume mapping in the resume screen. Until then the check still honours the existing default mapping as a tie-break.
+- **Evidence.** Supporting lines are built from parsed experience, projects, education and summary lines, never from the skills list, and are not taken from the retrieval index. This keeps R2 independent of R3's schema change. The earlier retrieval and draft routes remain for their own tests.
+- **Note.** The note reuses the bounded tool loop, the exact-excerpt verifier and the deterministic fallback from the drafting agent. A model can only choose among retrieved resume lines. The note text around the lines is fixed, so it cannot add claims. Resume lines are redacted before any hosted call and results are cached per user by content hash. A failed or capped model run is not cached.
+- **Feedback.** "Not right?" stores a per-user, per-posting flag keyed by a hash of the requirement. It removes the row from that user's score and can be undone. It does not change the posting for anyone else.
+- **Limits.** Rate limiting is per process, in memory, like the other per-process counters. Model calls are also capped per day in the database.
+- **Alternatives considered.** An LLM-judged score (not repeatable, costs calls); embedding similarity for coverage (hides why a row is missing); reusing the retrieval index (couples R2 to R3).
+
+## ADR-019 · Resumes are used immediately; cards and one default
+
+Decision: no review step. Upload parses the file, stores one card per entry and one evidence item per bullet, and makes the first resume the default. The cards are the source of truth and the old flat lists are derived from them so older code keeps working. Role-to-resume mapping is dropped; "Check my resume" picks the best resume itself.
+Why: the review gate added a click without adding safety (the grounding verifier already checks every claim), and per-role mapping was a setting almost nobody needs.
+Trade-off: a parse mistake is used until the user fixes it; editing stays one click away on the card.
+
+## ADR-020 · Tracker is a board plus a drawer
+
+Decision: cards show only what is needed to recognise them; everything editable moves to a side drawer. Duplicate stats were removed because the column headings already carry the counts.

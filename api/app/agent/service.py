@@ -26,7 +26,7 @@ from app.llm.client import LLMClient, RulesOnlyLLMClient
 from app.llm.redact import redact_pii
 from app.resumes.models import Resume
 from app.retrieval.schemas import RetrievalStrategy
-from app.retrieval.selection import select_reviewed_resume
+from app.retrieval.selection import select_resume
 from app.retrieval.service import (
     ensure_posting_index,
     ensure_resume_index,
@@ -50,6 +50,13 @@ SYSTEM_PROMPT = (
     "returning draft. Draft claims must quote exact resume excerpts and cite their "
     "retrieved source chunk IDs. Do not paraphrase, combine, or infer facts."
 )
+
+
+def _next_required_action(completed_tools: set[str]) -> str:
+    for name in ("get_posting", "list_requirements", "retrieve_evidence", "check_claim"):
+        if name not in completed_tools:
+            return name
+    return "draft"
 
 
 def estimate_tokens(text: str) -> int:
@@ -225,6 +232,8 @@ def _build_user_prompt(
             "Available actions: get_posting, list_requirements, retrieve_evidence, "
             "check_claim, draft. Call each of the first four actions before draft. "
             "Use exact source excerpts and cite their IDs. Never invent a resume fact.",
+            f"Next required action: {_next_required_action(completed_tools)}. "
+            "check_claim needs at least one claim copied from the excerpts.",
         ]
     )
 
@@ -400,6 +409,7 @@ async def _run_tool_loop(
     total_tokens = 0
     current_step = 0
     last_outcome = "not_called"
+    invalid_actions = 0
 
     try:
         async with asyncio.timeout(settings.agent_timeout_seconds):
@@ -435,6 +445,12 @@ async def _run_tool_loop(
                     max_output_tokens=output_tokens,
                 )
                 last_outcome = str(getattr(llm, "last_outcome", "success"))
+                if action is None and last_outcome == "invalid_json" and invalid_actions < 1:
+                    # A real model sometimes picks a tool with missing arguments. Say so once
+                    # and let it try again instead of discarding the whole draft.
+                    invalid_actions += 1
+                    history.append({"tool": "invalid", "error": "That action was not valid."})
+                    continue
                 if action is None:
                     return (
                         None,
@@ -503,6 +519,9 @@ async def _run_tool_loop(
     return None, settings.agent_max_steps, total_tokens, "Draft step limit reached."
 
 
+run_tool_loop = _run_tool_loop
+
+
 async def generate_agent_draft(
     db: AsyncSession,
     *,
@@ -522,7 +541,7 @@ async def generate_agent_draft(
     if posting is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Internship not found")
 
-    resume = await select_reviewed_resume(
+    resume = await select_resume(
         db,
         user_id=user_id,
         resume_id=resume_id,

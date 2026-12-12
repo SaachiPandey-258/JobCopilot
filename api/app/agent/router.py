@@ -90,13 +90,12 @@ async def attach_reviewed_draft(
         select(Resume.id).where(
             Resume.id == draft.resume_id,
             Resume.user_id == session.user_id,
-            Resume.status == "reviewed",
         )
     )
     if resume is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="The reviewed resume used for this draft is no longer available",
+            detail="The resume used for this draft is no longer available",
         )
 
     source_ids = set(draft.retrieved_chunk_ids)

@@ -144,10 +144,12 @@ test("saves a feed posting, moves it, and keeps the move after refresh", async (
 
   await page.goto("/tracker");
   await expect(page.getByText("Backend Intern")).toBeVisible();
-  await page.getByLabel("Move to status for Backend Intern").selectOption("Applied");
+  await page.getByRole("button", { name: "Open Backend Intern at Example Co" }).click();
+  await page.getByRole("dialog").getByLabel("Status").selectOption("Applied");
   await expect(page.getByLabel("Applied column").getByText("Backend Intern")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
 
   await page.reload();
   await expect(page.getByLabel("Applied column").getByText("Backend Intern")).toBeVisible();
-  await expect(page.getByText("Deadline: 2027-01-31")).toBeVisible();
+  await expect(page.getByText("Apply by 2027-01-31")).toBeVisible();
 });

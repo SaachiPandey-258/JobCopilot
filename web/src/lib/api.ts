@@ -34,6 +34,15 @@ export interface Preferences {
   updated_at?: string | null;
 }
 
+export type EntryKind = "experience" | "project" | "education" | "certification";
+
+export interface ResumeEntry {
+  kind: EntryKind;
+  title: string;
+  dates: string;
+  bullets: string[];
+}
+
 export interface ParsedResume {
   summary: string;
   education: string[];
@@ -41,6 +50,8 @@ export interface ParsedResume {
   experience: string[];
   projects: string[];
   links: string[];
+  certifications?: string[];
+  entries?: ResumeEntry[];
 }
 
 export interface EvidenceItem {
@@ -55,19 +66,10 @@ export interface Resume {
   label: string;
   parsed: ParsedResume;
   status: string;
+  is_default?: boolean;
   parse_method: string;
   created_at: string;
   evidence_items: EvidenceItem[];
-}
-
-export interface RoleMappingEntry {
-  role: string;
-  resume_id: string;
-}
-
-export interface RoleMappingResponse {
-  default_resume_id: string | null;
-  mappings: RoleMappingEntry[];
 }
 
 export interface Internship {
@@ -87,6 +89,7 @@ export interface Internship {
   url: string;
   published_at: string | null;
   is_internship: boolean;
+  matches_preferences?: boolean;
   match_score: number;
   skill_overlap: number;
   embedding_similarity: number;
@@ -151,6 +154,39 @@ export interface AgentDraft {
   cache_hit: boolean;
   steps: number;
   estimated_tokens: number;
+}
+
+export interface FitRequirement {
+  key: string;
+  label: string;
+  tier: "required" | "preferred" | "eligibility";
+  status: "covered" | "missing";
+  support: string | null;
+}
+
+export interface FitResumeOption {
+  id: string;
+  label: string;
+}
+
+export interface FitCheck {
+  internship_id: string;
+  resume: FitResumeOption;
+  resumes: FitResumeOption[];
+  chosen_automatically: boolean;
+  score: number | null;
+  summary: string;
+  breakdown: { label: string; detail: string }[];
+  requirements: FitRequirement[];
+  flagged: { key: string; label: string }[];
+  suggestions: string[];
+  disclaimer: string;
+}
+
+export interface FitNote {
+  note: string;
+  message: string | null;
+  cache_hit: boolean;
 }
 
 export type TrackerStatus =
@@ -268,8 +304,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
-      const body = (await res.json()) as { detail?: string };
-      if (body.detail) detail = body.detail;
+      const body = (await res.json()) as { detail?: unknown };
+      if (typeof body.detail === "string" && body.detail.trim()) detail = body.detail;
+      else if (Array.isArray(body.detail)) {
+        const messages = body.detail.flatMap((item: unknown) => {
+          if (!item || typeof item !== "object" || !("msg" in item) || typeof item.msg !== "string") return [];
+          const field = "loc" in item && Array.isArray(item.loc) ? item.loc.filter(x => x !== "body").join(".") : "";
+          return [field ? `${field}: ${item.msg}` : item.msg];
+        });
+        if (messages.length) detail = messages.join(" ");
+      }
     } catch {
       // ignore non-JSON error bodies
     }
@@ -313,6 +357,14 @@ export async function logout(): Promise<void> {
   return request<void>("/auth/logout", { method: "POST" });
 }
 
+export async function exportMyData(): Promise<unknown> {
+  return request<unknown>("/account/export", { method: "GET" });
+}
+
+export async function deleteMyAccount(): Promise<void> {
+  return request<void>("/account", { method: "DELETE", body: JSON.stringify({ confirm: "DELETE" }) });
+}
+
 export async function getMe(): Promise<UserProfile> {
   return request<UserProfile>("/me", { method: "GET" });
 }
@@ -348,32 +400,22 @@ export async function uploadResume(file: File, label: string): Promise<Resume> {
   });
 }
 
-export async function reviewResume(
+export async function saveResume(
   id: string,
   payload: { label: string; parsed: ParsedResume },
 ): Promise<Resume> {
-  return request<Resume>(`/resumes/${id}/review`, {
+  return request<Resume>(`/resumes/${id}`, {
     method: "PUT",
     body: JSON.stringify(payload),
   });
+}
+
+export async function makeDefaultResume(id: string): Promise<Resume> {
+  return request<Resume>(`/resumes/${id}/default`, { method: "PUT" });
 }
 
 export async function deleteResume(id: string): Promise<void> {
   return request<void>(`/resumes/${id}`, { method: "DELETE" });
-}
-
-export async function getRoleMapping(): Promise<RoleMappingResponse> {
-  return request<RoleMappingResponse>("/resumes/role-mapping", { method: "GET" });
-}
-
-export async function updateRoleMapping(payload: {
-  default_resume_id: string;
-  mappings: RoleMappingEntry[];
-}): Promise<RoleMappingResponse> {
-  return request<RoleMappingResponse>("/resumes/role-mapping", {
-    method: "PUT",
-    body: JSON.stringify(payload),
-  });
 }
 
 export async function listInternships(options: {
@@ -425,6 +467,37 @@ export async function attachAgentDraft(
       body: JSON.stringify(payload),
     },
   );
+}
+
+export async function checkResume(internshipId: string, resumeId?: string): Promise<FitCheck> {
+  return request<FitCheck>("/fit/check", {
+    method: "POST",
+    body: JSON.stringify({ internship_id: internshipId, ...(resumeId ? { resume_id: resumeId } : {}) }),
+  });
+}
+
+export async function flagRequirement(
+  internshipId: string,
+  requirementKey: string,
+  wrong: boolean,
+  resumeId?: string,
+): Promise<FitCheck> {
+  return request<FitCheck>("/fit/feedback", {
+    method: "POST",
+    body: JSON.stringify({
+      internship_id: internshipId,
+      requirement_key: requirementKey,
+      wrong,
+      ...(resumeId ? { resume_id: resumeId } : {}),
+    }),
+  });
+}
+
+export async function writeShortNote(internshipId: string, resumeId?: string): Promise<FitNote> {
+  return request<FitNote>("/fit/note", {
+    method: "POST",
+    body: JSON.stringify({ internship_id: internshipId, ...(resumeId ? { resume_id: resumeId } : {}) }),
+  });
 }
 
 export async function updateInternshipAction(

@@ -2,6 +2,7 @@
 # Generated from candidate_company_tokens.yaml by live endpoint verification.
 
 greenhouse:
+  - { name: Rubrik, token: rubrik }
   - { name: Karya, token: karya }
   - { name: HackerRank, token: hackerrank }
   - { name: Workato, token: workato }
@@ -14,6 +15,7 @@ greenhouse:
   - { name: TrueFoundry, token: truefoundry }
 
 lever:
+  - { name: Paytm, token: paytm }
   - { name: FamPay, token: fampay }
   - { name: Sprinto, token: Sprinto }
   - { name: Zeta, token: zeta }

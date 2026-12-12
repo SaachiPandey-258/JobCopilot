@@ -6,6 +6,7 @@ from app.llm.client import LLMClient
 from app.llm.redact import redact_pii
 from app.onboarding.vocabulary import load_skills_vocabulary, normalize_skills
 from app.resumes.schemas import ParsedResume
+from app.resumes.structure import build_entries, sync_flat_lists
 
 SECTION_HEADERS: dict[str, tuple[str, ...]] = {
     "summary": ("summary", "profile", "objective", "about"),
@@ -19,6 +20,15 @@ SECTION_HEADERS: dict[str, tuple[str, ...]] = {
         "professional experience",
     ),
     "projects": ("projects", "personal projects", "academic projects", "key projects"),
+    "certifications": (
+        "certifications",
+        "certification",
+        "certificates",
+        "licenses & certifications",
+        "licenses and certifications",
+        "courses",
+        "achievements & certifications",
+    ),
     "links": ("links", "profiles", "portfolio", "urls"),
 }
 
@@ -71,6 +81,7 @@ def parse_resume_rules(raw_text: str) -> ParsedResume:
         "skills": [],
         "experience": [],
         "projects": [],
+        "certifications": [],
         "links": [],
     }
     current_section: str | None = None
@@ -103,13 +114,13 @@ def parse_resume_rules(raw_text: str) -> ParsedResume:
     links = list(dict.fromkeys(URL_PATTERN.findall(raw_text)))
     summary = " ".join(buckets["summary"])[:600]
 
-    return ParsedResume(
-        summary=summary,
-        education=[_clean_item(x) for x in buckets["education"] if _clean_item(x)],
-        skills=all_skills,
-        experience=[_clean_item(x) for x in buckets["experience"] if _clean_item(x)],
-        projects=[_clean_item(x) for x in buckets["projects"] if _clean_item(x)],
-        links=links,
+    entries = [
+        entry
+        for section in ("experience", "projects", "education", "certifications")
+        for entry in build_entries(section, buckets[section])
+    ]
+    return sync_flat_lists(
+        ParsedResume(summary=summary, skills=all_skills, links=links, entries=entries)
     )
 
 
@@ -139,6 +150,9 @@ async def parse_resume(
     if llm_parsed is None:
         return rules_parsed, "rules"
 
+    # Cards always come from the deterministic structure so every line is verbatim.
+    llm_parsed.entries = rules_parsed.entries
+    llm_parsed = sync_flat_lists(llm_parsed)
     llm_parsed.skills = normalize_skills([*llm_parsed.skills, *rules_parsed.skills])
     if not llm_parsed.links:
         llm_parsed.links = rules_parsed.links

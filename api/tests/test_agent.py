@@ -481,3 +481,20 @@ async def test_tool_loop_timeout_uses_deterministic_fallback(
     assert steps == 1
     assert estimated_tokens > 0
     assert reason == "Draft generation timed out."
+
+
+def test_agent_action_ignores_extra_top_level_keys_but_claims_stay_strict() -> None:
+    """A real model answers {"action": ..., "parameters": {}}; that must not abort a draft."""
+    from pydantic import ValidationError
+
+    from app.agent.schemas import AgentAction
+
+    action = AgentAction.model_validate({"action": "get_posting", "parameters": {}})
+    assert action.action == "get_posting"
+    with pytest.raises(ValidationError):
+        AgentAction.model_validate(
+            {
+                "action": "check_claim",
+                "claims": [{"requirement": "r", "text": "t", "source_chunk_ids": ["a"], "x": 1}],
+            }
+        )

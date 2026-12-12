@@ -157,6 +157,7 @@ def _match_response(
         url=row.url,
         published_at=row.published_at,
         is_internship=row.is_internship,
+        matches_preferences=match.matches_preferences,
         match_score=match.score,
         skill_overlap=match.skill_overlap,
         embedding_similarity=match.embedding_similarity,

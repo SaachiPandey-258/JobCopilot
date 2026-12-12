@@ -28,6 +28,7 @@ class InternshipResponse(BaseModel):
 
 
 class InternshipMatchResponse(InternshipResponse):
+    matches_preferences: bool = True
     match_score: float
     skill_overlap: float
     embedding_similarity: float

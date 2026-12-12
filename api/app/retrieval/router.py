@@ -16,7 +16,7 @@ from app.retrieval.schemas import (
     RequirementEvidence,
     RetrievalStrategy,
 )
-from app.retrieval.selection import select_reviewed_resume
+from app.retrieval.selection import select_resume
 from app.retrieval.service import (
     ensure_posting_index,
     ensure_resume_index,
@@ -45,7 +45,7 @@ async def retrieve_evidence(
     if posting is None:
         raise HTTPException(status_code=404, detail="Internship not found")
 
-    resume = await select_reviewed_resume(
+    resume = await select_resume(
         db, user_id=user_id, resume_id=payload.resume_id
     )
     strategy: RetrievalStrategy = payload.strategy or settings.retrieval_strategy

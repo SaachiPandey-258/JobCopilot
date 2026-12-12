@@ -9,6 +9,7 @@ from app.agent import models as agent_models  # noqa: F401
 from app.auth import models as auth_models  # noqa: F401
 from app.core.config import settings
 from app.db.base import Base
+from app.fit import models as fit_models  # noqa: F401
 from app.internships import models as internship_models  # noqa: F401
 from app.matching import models as matching_models  # noqa: F401
 from app.onboarding import models as onboarding_models  # noqa: F401

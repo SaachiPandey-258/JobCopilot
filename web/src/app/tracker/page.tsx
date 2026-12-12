@@ -1,12 +1,12 @@
 "use client";
+import { Button, Input, ErrorState, LoadingState, EmptyState } from "@/components/ui";
 
-import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import TrackerCardView from "@/components/TrackerCard";
+import TrackerDrawer from "@/components/TrackerDrawer";
 import {
   createTrackerCard,
   getTrackerConfig,
-  getTrackerSummary,
   listResumes,
   listTrackerCards,
   Resume,
@@ -15,7 +15,6 @@ import {
   TrackerCardPatch,
   TrackerConfig,
   TrackerStatus,
-  TrackerSummary,
   updateTrackerCard,
 } from "@/lib/api";
 
@@ -68,7 +67,8 @@ export default function TrackerPage() {
   const [config, setConfig] = useState<TrackerConfig | null>(null);
   const [cards, setCards] = useState<TrackerCard[]>([]);
   const [resumes, setResumes] = useState<Resume[]>([]);
-  const [summary, setSummary] = useState<TrackerSummary | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [manualCard, setManualCard] = useState<TrackerCardInput>(EMPTY_MANUAL_CARD);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -77,17 +77,16 @@ export default function TrackerPage() {
 
   const loadBoard = useCallback(async () => {
     setError("");
+    setLoading(true);
     try {
-      const [nextConfig, nextCards, nextResumes, nextSummary] = await Promise.all([
+      const [nextConfig, nextCards, nextResumes] = await Promise.all([
         getTrackerConfig(),
         listTrackerCards(),
         listResumes(),
-        getTrackerSummary(),
       ]);
       setConfig(nextConfig);
       setCards(orderCards(nextCards, nextConfig.statuses));
       setResumes(nextResumes);
-      setSummary(nextSummary);
     } catch (loadError) {
       setError((loadError as Error).message);
     } finally {
@@ -131,9 +130,6 @@ export default function TrackerPage() {
           config?.statuses ?? [],
         ),
       );
-      void getTrackerSummary().then(setSummary).catch((refreshError: Error) => {
-        setError(refreshError.message);
-      });
     } catch (updateError) {
       setCards(previousCards);
       setError((updateError as Error).message);
@@ -204,9 +200,7 @@ export default function TrackerPage() {
         ),
       );
       setManualCard(EMPTY_MANUAL_CARD);
-      void getTrackerSummary().then(setSummary).catch((refreshError: Error) => {
-        setError(refreshError.message);
-      });
+      setAdding(false);
     } catch (createError) {
       setCards(previousCards);
       setError((createError as Error).message);
@@ -216,216 +210,109 @@ export default function TrackerPage() {
   }
 
   if (loading) {
-    return <main className="p-8 text-sm text-slate-600">Loading application tracker…</main>;
+    return <main id="main-content" tabIndex={-1} className="track-page"><LoadingState label="Loading your applications…" /></main>;
   }
 
+  const open = cards.find((card) => card.id === openId) ?? null;
+
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-8">
-      <header className="mx-auto mb-6 flex max-w-[1600px] items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-indigo-600">M6 · Application tracker</p>
-          <h1 className="text-2xl font-bold text-slate-900">Your applications</h1>
-        </div>
-        <div className="flex gap-4 text-sm">
-          <Link href="/internships" className="font-medium text-indigo-700 hover:underline">
-            Internship feed
-          </Link>
-          <Link href="/app" className="font-medium text-slate-700 hover:text-indigo-600">
-            Dashboard
-          </Link>
-        </div>
+    <main id="main-content" tabIndex={-1} className="track-page">
+      <header className="track-head">
+        <h1>Your applications</h1>
+        <Button className="primary-button" onClick={() => setAdding(true)}>+ Add</Button>
       </header>
 
-      <div className="mx-auto max-w-[1600px] space-y-5">
-        {error && (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
+      {error && <ErrorState message={error} onRetry={() => void loadBoard()} />}
+      {!error && cards.length === 0 && <EmptyState>No applications yet. Save an internship or use + Add for one you found elsewhere.</EmptyState>}
 
-        {summary && (
-          <section aria-label="Application summary" className="space-y-3">
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-              {config?.statuses.map((status) => (
-                <div key={status} className="rounded-lg border border-slate-200 bg-white p-3">
-                  <p className="text-xs text-slate-500">{status}</p>
-                  <p className="text-xl font-semibold text-slate-900">
-                    {summary.counts[status] ?? 0}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-4 rounded-lg border border-slate-200 bg-white p-3 text-sm">
-              <span className="font-semibold text-slate-700">Funnel</span>
-              {summary.funnel.map((step) => (
-                <span key={step.stage} className="text-slate-600">
-                  {step.stage}: <strong className="text-slate-900">{step.count}</strong>
-                </span>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <details className="rounded-lg border border-slate-200 bg-white p-4">
-          <summary className="cursor-pointer font-semibold text-slate-800">
-            Add a role found elsewhere
-          </summary>
-          <form onSubmit={addManualCard} className="mt-4 grid gap-3 md:grid-cols-3">
-            <label className="text-sm">
-              Job title
-              <input
-                required
-                maxLength={200}
-                value={manualCard.title}
-                onChange={(event) =>
-                  setManualCard({ ...manualCard, title: event.target.value })
-                }
-                className="mt-1 block w-full rounded border border-slate-300 p-2"
-              />
-            </label>
-            <label className="text-sm">
-              Company
-              <input
-                required
-                maxLength={200}
-                value={manualCard.company}
-                onChange={(event) =>
-                  setManualCard({ ...manualCard, company: event.target.value })
-                }
-                className="mt-1 block w-full rounded border border-slate-300 p-2"
-              />
-            </label>
-            <label className="text-sm">
-              Location
-              <input
-                required
-                maxLength={200}
-                value={manualCard.location}
-                onChange={(event) =>
-                  setManualCard({ ...manualCard, location: event.target.value })
-                }
-                className="mt-1 block w-full rounded border border-slate-300 p-2"
-              />
-            </label>
-            <label className="text-sm">
-              Deadline
-              <input
-                maxLength={100}
-                value={manualCard.deadline ?? ""}
-                onChange={(event) =>
-                  setManualCard({ ...manualCard, deadline: event.target.value || null })
-                }
-                className="mt-1 block w-full rounded border border-slate-300 p-2"
-              />
-            </label>
-            <label className="text-sm">
-              Original posting URL
-              <input
-                type="url"
-                maxLength={1000}
-                value={manualCard.url ?? ""}
-                onChange={(event) =>
-                  setManualCard({ ...manualCard, url: event.target.value || null })
-                }
-                className="mt-1 block w-full rounded border border-slate-300 p-2"
-              />
-            </label>
-            <label className="text-sm">
-              Start in column
-              <select
-                value={manualCard.status ?? "Saved"}
-                onChange={(event) => {
-                  const selected = config?.statuses.find(
-                    (value) => value === event.target.value,
-                  );
-                  if (selected) setManualCard({ ...manualCard, status: selected });
-                }}
-                className="mt-1 block w-full rounded border border-slate-300 bg-white p-2"
-              >
-                {config?.statuses.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm md:col-span-3">
-              Notes
-              <textarea
-                maxLength={4000}
-                value={manualCard.notes ?? ""}
-                onChange={(event) =>
-                  setManualCard({ ...manualCard, notes: event.target.value || null })
-                }
-                rows={3}
-                className="mt-1 block w-full rounded border border-slate-300 p-2"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-fit rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+      <section aria-label="Application board" className="track-board">
+        {config?.statuses.map((status) => {
+          const columnCards = cards
+            .filter((card) => card.status === status)
+            .sort((left, right) => left.position - right.position);
+          return (
+            <div
+              key={status}
+              aria-label={`${status} column`}
+              className="track-col"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                const draggedId = event.dataTransfer.getData("text/plain") || draggedCardId;
+                if (draggedId) void moveCard(draggedId, status);
+                setDraggedCardId(null);
+              }}
             >
-              Add card
-            </button>
-          </form>
-        </details>
+              <h2>{status}<span>{columnCards.length}</span></h2>
+              {columnCards.map((card) => (
+                <TrackerCardView
+                  key={card.id}
+                  card={card}
+                  disabled={busy || card.id.startsWith("pending-")}
+                  onOpen={setOpenId}
+                  onDragStart={setDraggedCardId}
+                  onDrop={(id, target, position) => {
+                    void moveCard(id, target, position);
+                    setDraggedCardId(null);
+                  }}
+                />
+              ))}
+              {columnCards.length === 0 && <p className="track-empty">Drop a card here</p>}
+            </div>
+          );
+        })}
+      </section>
 
-        <section
-          aria-label="Application board"
-          className="grid auto-cols-[minmax(260px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-4"
-        >
-          {config?.statuses.map((status) => {
-            const columnCards = cards
-              .filter((card) => card.status === status)
-              .sort((left, right) => left.position - right.position);
-            return (
-              <div
-                key={status}
-                aria-label={`${status} column`}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  const draggedId = event.dataTransfer.getData("text/plain") || draggedCardId;
-                  if (draggedId) void moveCard(draggedId, status);
-                  setDraggedCardId(null);
-                }}
-                className="min-h-48 rounded-xl border border-slate-200 bg-slate-100 p-3"
-              >
-                <h2 className="mb-3 flex items-center justify-between font-semibold text-slate-800">
-                  {status}
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs">
-                    {columnCards.length}
-                  </span>
-                </h2>
-                <div className="space-y-3">
-                  {columnCards.map((card) => (
-                    <TrackerCardView
-                      key={card.id}
-                      card={card}
-                      resumes={resumes}
-                      columnSize={columnCards.length}
-                      disabled={busy || card.id.startsWith("pending-")}
-                      onMove={moveCard}
-                      onUpdate={updateCard}
-                      onDragStart={setDraggedCardId}
-                      onDrop={(id, target, position) => {
-                        void moveCard(id, target, position);
-                        setDraggedCardId(null);
-                      }}
-                    />
-                  ))}
-                  {columnCards.length === 0 && (
-                    <p className="py-4 text-center text-xs text-slate-500">
-                      Drop a card here
-                    </p>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </section>
-      </div>
+      {open && (
+        <TrackerDrawer
+          key={open.id}
+          card={open}
+          resumes={resumes}
+          busy={busy}
+          onClose={() => setOpenId(null)}
+          onStatus={(status) => void moveCard(open.id, status)}
+          onSave={(patch) => updateCard(open.id, patch)}
+        />
+      )}
+
+      {adding && (
+        <div className="detail-backdrop" onClick={() => setAdding(false)}>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Add an application"
+            className="job-detail track-drawer"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => { if (event.key === "Escape") setAdding(false); }}
+          >
+            <Button autoFocus onClick={() => setAdding(false)}>Close</Button>
+            <h2>Add an application</h2>
+            <form onSubmit={addManualCard} className="add-form">
+              <label>Job title
+                <Input required maxLength={200} value={manualCard.title} onChange={(event) => setManualCard({ ...manualCard, title: event.target.value })} />
+              </label>
+              <label>Company
+                <Input required maxLength={200} value={manualCard.company} onChange={(event) => setManualCard({ ...manualCard, company: event.target.value })} />
+              </label>
+              <label>Location
+                <Input required maxLength={200} value={manualCard.location} onChange={(event) => setManualCard({ ...manualCard, location: event.target.value })} />
+              </label>
+              <label>Link to the posting (optional)
+                <Input type="url" maxLength={1000} value={manualCard.url ?? ""} onChange={(event) => setManualCard({ ...manualCard, url: event.target.value || null })} />
+              </label>
+              <label>Status
+                <select value={manualCard.status ?? "Saved"} onChange={(event) => {
+                  const selected = config?.statuses.find((value) => value === event.target.value);
+                  if (selected) setManualCard({ ...manualCard, status: selected });
+                }}>
+                  {config?.statuses.map((status) => <option key={status} value={status}>{status}</option>)}
+                </select>
+              </label>
+              <Button type="submit" className="primary-button" disabled={busy}>Add</Button>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

@@ -1,4 +1,4 @@
-"""Resume, role-to-resume mapping, and evidence item ORM models."""
+"""Resume, default-resume marker, and evidence item ORM models."""
 
 import uuid
 from datetime import UTC, datetime
@@ -32,8 +32,8 @@ class Resume(Base):
     raw_text: Mapped[str] = mapped_column(Text, nullable=False)
     parsed: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
     status: Mapped[str] = mapped_column(
-        String(32), default="pending_review", nullable=False
-    )  # pending_review | reviewed
+        String(32), default="ready", nullable=False
+    )  # always "ready": a resume is used as soon as it is parsed
     parse_method: Mapped[str] = mapped_column(String(16), default="rules", nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
@@ -45,7 +45,7 @@ class Resume(Base):
 
 
 class RoleResume(Base):
-    """Maps a target role (or default fallback) to a user's resume."""
+    """Marks the user's default resume (single row per user; roles are no longer mapped)."""
 
     __tablename__ = "role_resumes"
     __table_args__ = (UniqueConstraint("user_id", "role", name="uq_role_resume_user_role"),)
@@ -62,7 +62,7 @@ class RoleResume(Base):
 
 
 class EvidenceItem(Base):
-    """Grounded evidence snippet extracted from a reviewed resume."""
+    """Grounded evidence snippet extracted from a resume."""
 
     __tablename__ = "evidence_items"
 

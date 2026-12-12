@@ -17,9 +17,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.llm.client import LLMClient, RulesOnlyLLMClient, T, get_llm_client
 from app.main import app
-from app.resumes.models import RoleResume
 from app.resumes.parser import parse_resume, parse_resume_rules
-from app.resumes.resolver import resolve_resume_for_role
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data" / "seed" / "sample_resumes"
 
@@ -42,7 +40,9 @@ def _make_minimal_pdf(text_stream: str = "", *, pages: int = 1) -> bytes:
         b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
         b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
         b"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n"
-        b"4 0 obj << /Length " + str(len(content)).encode() + b" >> stream\n"
+        b"4 0 obj << /Length "
+        + str(len(content)).encode()
+        + b" >> stream\n"
         + content
         + b"\nendstream endobj\n"
         b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n"
@@ -100,17 +100,6 @@ def _signup_csrf(client: TestClient, email: str = "res@example.com") -> str:
         json={"name": "Saachi Pandey", "email": email, "password": "strongpassword123"},
     )
     return str(resp.json()["csrf_token"])
-
-
-def test_role_to_resume_resolver_unit() -> None:
-    mappings = [
-        RoleResume(user_id="u1", role="__default__", resume_id="res-default", is_default=True),
-        RoleResume(user_id="u1", role="Backend", resume_id="res-backend", is_default=False),
-    ]
-    assert resolve_resume_for_role("Backend", mappings) == "res-backend"
-    assert resolve_resume_for_role("backend", mappings) == "res-backend"
-    assert resolve_resume_for_role("Data Analyst", mappings) == "res-default"
-    assert resolve_resume_for_role("Data Analyst", []) is None
 
 
 def test_three_synthetic_resume_layouts_rules_parsing() -> None:
@@ -211,68 +200,199 @@ def test_upload_hardening_wrong_type_oversize_spoofed_scanned_page_cap_zip_limit
     assert "decompressed size" in r_zip.json()["detail"].lower()
 
 
-def test_upload_review_before_evidence_saved_and_no_resume_text_in_logs(
+def _upload_docx(client: TestClient, headers: dict[str, str], lines: list[str], label: str) -> dict:  # type: ignore[type-arg]
+    resp = client.post(
+        "/resumes/upload",
+        headers=headers,
+        data={"label": label},
+        files={
+            "file": (
+                "resume.docx",
+                _make_docx_bytes(lines),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()  # type: ignore[no-any-return]
+
+
+def test_upload_is_usable_immediately_and_no_resume_text_in_logs(
     resume_client: TestClient,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     csrf = _signup_csrf(resume_client, email="flow@example.com")
     headers = {"X-CSRF-Token": csrf}
-
     secret_phrase = "Built confidential_latency_reducer_xyz using FastAPI and JS"
-    docx_bytes = _make_docx_bytes(
-        [
-            "EDUCATION",
-            "B.Tech Computer Engineering",
-            "SKILLS",
-            "JS, FastAPI, Postgres",
-            "PROJECTS",
-            secret_phrase,
-        ]
-    )
-
     with caplog.at_level(logging.DEBUG):
-        up_resp = resume_client.post(
-            "/resumes/upload",
-            headers=headers,
-            data={"label": "Backend Resume"},
-            files={
-                "file": (
-                    "backend.docx",
-                    docx_bytes,
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                )
-            },
+        uploaded = _upload_docx(
+            resume_client,
+            headers,
+            [
+                "EDUCATION",
+                "B.Tech Computer Engineering",
+                "SKILLS",
+                "JS, FastAPI, Postgres",
+                "PROJECTS",
+                secret_phrase,
+            ],
+            "Backend Resume",
         )
-
-    assert up_resp.status_code == 201
-    uploaded = up_resp.json()
-    assert uploaded["status"] == "pending_review"
-    assert uploaded["evidence_items"] == []  # Must wait for user review!
+    assert uploaded["status"] == "ready"
+    assert uploaded["is_default"] is True  # the first resume becomes the default
+    assert len(uploaded["evidence_items"]) >= 2  # evidence exists without any review step
     assert "JavaScript" in uploaded["parsed"]["skills"]
     assert all(secret_phrase not in rec.getMessage() for rec in caplog.records)
 
-    # Now user reviews & saves -> evidence_items are created
-    rev_resp = resume_client.put(
-        f"/resumes/{uploaded['id']}/review",
-        headers=headers,
-        json={"label": "Backend Resume v2", "parsed": uploaded["parsed"]},
-    )
-    assert rev_resp.status_code == 200
-    reviewed = rev_resp.json()
-    assert reviewed["status"] == "reviewed"
-    assert len(reviewed["evidence_items"]) >= 2
 
-    # Role mapping CRUD
-    map_resp = resume_client.put(
-        "/resumes/role-mapping",
-        headers=headers,
-        json={
-            "default_resume_id": uploaded["id"],
-            "mappings": [{"role": "Backend", "resume_id": uploaded["id"]}],
-        },
+def test_cards_one_per_entry_and_one_bullet_one_evidence_item(
+    resume_client: TestClient,
+) -> None:
+    headers = {"X-CSRF-Token": _signup_csrf(resume_client, email="cards@example.com")}
+    uploaded = _upload_docx(
+        resume_client,
+        headers,
+        [
+            "EXPERIENCE",
+            "Backend Intern, Acme (May 2026 - Jul 2026)",
+            "- Built REST APIs with FastAPI.",
+            "- Added CI with GitHub Actions.",
+            "Data Intern, Beta Labs (2025)",
+            "- Cleaned survey data in pandas.",
+            "PROJECTS",
+            "Link Shortener",
+            "- Rate limited with Redis.",
+            "CERTIFICATIONS",
+            "AWS Cloud Practitioner (2025)",
+        ],
+        "Cards",
     )
-    assert map_resp.status_code == 200
-    assert map_resp.json()["default_resume_id"] == uploaded["id"]
+    entries = uploaded["parsed"]["entries"]
+    kinds = [e["kind"] for e in entries]
+    assert kinds.count("experience") == 2
+    assert kinds.count("project") == 1
+    assert kinds.count("certification") == 1
+    first = entries[0]
+    assert first["dates"] == "May 2026 - Jul 2026"
+    assert len(first["bullets"]) == 2
+    texts = [item["text"] for item in uploaded["evidence_items"]]
+    assert "Built REST APIs with FastAPI." in texts
+    assert "Added CI with GitHub Actions." in texts
+    # Never a whole section in one chunk.
+    assert all(
+        "\n" not in text and "Added CI" not in text or text == "Added CI with GitHub Actions."
+        for text in texts
+    )
+
+
+def test_edit_rebuilds_cards_and_evidence_and_default_follows_deletion(
+    resume_client: TestClient,
+) -> None:
+    headers = {"X-CSRF-Token": _signup_csrf(resume_client, email="edit@example.com")}
+    first = _upload_docx(
+        resume_client,
+        headers,
+        [
+            "SUMMARY",
+            "Student looking for a backend internship with hands on project work.",
+            "SKILLS",
+            "Python",
+        ],
+        "First",
+    )
+    second = _upload_docx(
+        resume_client,
+        headers,
+        [
+            "SUMMARY",
+            "Student looking for a backend internship with hands on project work.",
+            "SKILLS",
+            "Go",
+        ],
+        "Second",
+    )
+    assert second["is_default"] is False
+
+    chosen = resume_client.put(f"/resumes/{second['id']}/default", headers=headers)
+    assert chosen.status_code == 200 and chosen.json()["is_default"] is True
+    listing = {r["id"]: r["is_default"] for r in resume_client.get("/resumes").json()}
+    assert listing == {first["id"]: False, second["id"]: True}
+
+    parsed = second["parsed"]
+    parsed["entries"] = [
+        {"kind": "project", "title": "Edited", "dates": "", "bullets": ["Did one thing."]}
+    ]
+    edited = resume_client.put(
+        f"/resumes/{second['id']}",
+        headers=headers,
+        json={"label": "Second v2", "parsed": parsed},
+    )
+    assert edited.status_code == 200
+    body = edited.json()
+    assert body["label"] == "Second v2"
+    assert body["parsed"]["projects"] == ["Edited", "Did one thing."]
+    assert "Did one thing." in [item["text"] for item in body["evidence_items"]]
+
+    assert resume_client.delete(f"/resumes/{second['id']}", headers=headers).status_code == 204
+    remaining = resume_client.get("/resumes").json()
+    assert [r["id"] for r in remaining] == [first["id"]]
+    assert remaining[0]["is_default"] is True
+
+
+def test_default_endpoint_is_user_scoped_and_csrf_protected(
+    resume_client: TestClient,
+) -> None:
+    headers = {"X-CSRF-Token": _signup_csrf(resume_client, email="own@example.com")}
+    mine = _upload_docx(
+        resume_client,
+        headers,
+        [
+            "SUMMARY",
+            "Student looking for a backend internship with hands on project work.",
+            "SKILLS",
+            "Python",
+        ],
+        "Mine",
+    )
+    assert resume_client.put(f"/resumes/{mine['id']}/default").status_code == 403
+    assert resume_client.get("/resumes/role-mapping").status_code in (404, 405, 422)
+
+    other = TestClient(app)
+    other_headers = {
+        "X-CSRF-Token": str(
+            other.post(
+                "/auth/signup",
+                json={
+                    "name": "Other",
+                    "email": "other@example.com",
+                    "password": "strongpassword123",
+                },
+            ).json()["csrf_token"]
+        )
+    }
+    assert other.put(f"/resumes/{mine['id']}/default", headers=other_headers).status_code == 404
+    assert (
+        other.put(
+            f"/resumes/{mine['id']}",
+            headers=other_headers,
+            json={"label": "x", "parsed": mine["parsed"]},
+        ).status_code
+        == 404
+    )
+
+
+def test_old_resume_without_cards_gets_cards_on_read(resume_client: TestClient) -> None:
+    from app.resumes.schemas import ParsedResume
+    from app.resumes.structure import ensure_entries
+
+    old = ParsedResume(
+        experience=["Backend Intern, Acme (2026)", "Built APIs with FastAPI serving users."],
+        education=["B.Tech Computer Engineering (2023 - 2027)"],
+    )
+    cards = ensure_entries(old).entries
+    assert [c.kind for c in cards] == ["experience", "education"]
+    assert cards[0].bullets == ["Built APIs with FastAPI serving users."]
+    assert cards[0].dates == "2026"
 
 
 def test_pii_redaction_and_prompt_injection_resume() -> None:

@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.internships.models import Internship
@@ -78,7 +79,9 @@ def test_hard_filters_and_missing_skills_do_not_disqualify() -> None:
         assert len(texts) == 2
         return [[1.0, 0.0], [0.8, 0.6]]
 
-    matches = score_internships(postings, _preferences(), embedder=fake_embedder)
+    matches = score_internships(
+        postings, _preferences(), embedder=fake_embedder, strict_preferences=True
+    )
     assert [match.internship.id for match in matches] == ["accepted"]
     assert matches[0].score > 0
     assert matches[0].skill_overlap == 0
@@ -197,16 +200,22 @@ def test_feed_actions_are_user_scoped_and_filterable(
 
     action_url = "/internships/feed-post/actions"
     assert client.patch(action_url, json={"saved": True}).status_code == 403
-    assert client.patch(
-        action_url,
-        headers={"X-CSRF-Token": csrf},
-        json={},
-    ).status_code == 422
-    assert client.patch(
-        action_url,
-        headers={"X-CSRF-Token": csrf},
-        json={"saved": None},
-    ).status_code == 422
+    assert (
+        client.patch(
+            action_url,
+            headers={"X-CSRF-Token": csrf},
+            json={},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.patch(
+            action_url,
+            headers={"X-CSRF-Token": csrf},
+            json={"saved": None},
+        ).status_code
+        == 422
+    )
     saved = client.patch(
         action_url,
         headers={"X-CSRF-Token": csrf},
@@ -233,11 +242,14 @@ def test_feed_actions_are_user_scoped_and_filterable(
     )
     assert cleared_feedback.status_code == 200
     assert cleared_feedback.json()["feedback"] is None
-    assert client.patch(
-        "/internships/not-a-posting/actions",
-        headers={"X-CSRF-Token": csrf},
-        json={"saved": True},
-    ).status_code == 404
+    assert (
+        client.patch(
+            "/internships/not-a-posting/actions",
+            headers={"X-CSRF-Token": csrf},
+            json={"saved": True},
+        ).status_code
+        == 404
+    )
 
     other_signup = client.post(
         "/auth/signup",
@@ -288,3 +300,77 @@ def test_feed_requires_completed_onboarding(
     response = client.get("/internships")
     assert response.status_code == 409
     assert "Complete onboarding" in response.json()["detail"]
+
+
+def test_preferences_rank_without_hiding_other_cities_or_unknown_stipends() -> None:
+    preferences = _preferences()
+    preferences.roles = ["Product Management"]
+    preferences.locations = ["Mumbai"]
+    preferences.min_stipend_inr_month = 15000
+    preferred = _posting(posting_id="mumbai", location="Mumbai", skills=["Python"])
+    other = _posting(
+        posting_id="other", location="Delhi", stipend=None, disclosed=False, skills=["Python"]
+    )
+    matches = score_internships(
+        [other, preferred],
+        preferences,
+        embedder=lambda texts: [[1.0, 0.0] for _ in texts],
+    )
+    assert [m.internship.id for m in matches] == ["mumbai", "other"]
+    assert matches[0].matches_preferences is True
+    assert matches[1].matches_preferences is False
+    assert matches[0].score > matches[1].score
+    assert (
+        len(
+            score_internships(
+                [other],
+                preferences,
+                embedder=lambda texts: [[1.0, 0.0] for _ in texts],
+                strict_preferences=True,
+            )
+        )
+        == 0
+    )
+
+
+def test_ranking_without_the_embedding_model_for_small_hosts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MATCHING_EMBEDDING_WEIGHT=0 must never load the model and still rank by skills."""
+    monkeypatch.setattr(settings, "matching_embedding_weight", 0.0)
+    monkeypatch.setattr(settings, "matching_skill_weight", 1.0)
+
+    def forbidden(texts: list[str]) -> list[list[float]]:
+        raise AssertionError("the embedding model must not be used")
+
+    prefs = UserPreferences(
+        user_id="u",
+        skills=["Python"],
+        roles=[],
+        locations=[],
+        open_to_remote=True,
+        open_to_relocate=True,
+        min_stipend_inr_month=0,
+        include_undisclosed_stipend=True,
+    )
+
+    def make(post_id: str, skills: list[str]) -> Internship:
+        return Internship(
+            id=post_id,
+            source="x",
+            source_id=post_id,
+            company="C",
+            title="Intern",
+            location="Pune",
+            description="d",
+            skills=skills,
+            requirements=[],
+            stipend_disclosed=False,
+            remote=False,
+            url="u",
+            is_internship=True,
+            dedupe_hash=post_id * 64,
+        )
+
+    ranked = score_internships([make("a", ["Go"]), make("b", ["Python"])], prefs, forbidden)
+    assert [m.internship.id for m in ranked] == ["b", "a"]
