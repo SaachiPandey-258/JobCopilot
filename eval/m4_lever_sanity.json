@@ -1,0 +1,12 @@
+[
+  {"company":"FamPay","token":"fampay","host":"api.lever.co","real_count":10,"eu_host_checked":false},
+  {"company":"Sprinto","token":"Sprinto","host":"api.lever.co","real_count":22,"eu_host_checked":false},
+  {"company":"Zeta","token":"zeta","host":"api.lever.co","real_count":33,"eu_host_checked":false},
+  {"company":"Drivetrain","token":"drivetrain","host":"api.lever.co","real_count":37,"eu_host_checked":false},
+  {"company":"100ms","token":"100ms","host":"api.lever.co","real_count":10,"eu_host_checked":false},
+  {"company":"Mactores","token":"mactores","host":"api.lever.co","real_count":27,"eu_host_checked":false},
+  {"company":"Meesho","token":"meesho","host":"api.lever.co","real_count":62,"eu_host_checked":false},
+  {"company":"Fi Money (Epifi)","token":"epifi","host":"api.lever.co","real_count":0,"eu_host_checked":true,"eu_host_status":404},
+  {"company":"Level AI","token":"levelai","host":"api.lever.co","real_count":19,"eu_host_checked":false},
+  {"company":"HighLevel","token":"gohighlevel","host":"api.lever.co","real_count":84,"eu_host_checked":false}
+]

@@ -4,11 +4,13 @@ import asyncio
 import json
 from pathlib import Path
 
+import httpx
 import pytest
 
-from app.internships.connectors import SSRFError, validate_public_url
+from app.internships.connectors import SSRFError, fetch_lever, validate_public_url
 from app.internships.extractor import (
     ExtractedInternship,
+    dedupe_hash,
     extract_deadline,
     extract_duration,
     extract_internship,
@@ -37,6 +39,34 @@ def test_ssrf_allowlist_accepts_only_provider_hosts() -> None:
     ):
         with pytest.raises(SSRFError):
             validate_public_url(url)
+
+
+def test_lever_connector_paginates_past_first_100() -> None:
+    calls: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        skip = int(request.url.params["skip"])
+        page = [{"id": str(index), "text": f"Intern {index}"} for index in range(skip, skip + 100)]
+        if skip == 100:
+            page = [{"id": "101", "text": "Intern 101"}]
+        return httpx.Response(200, json=page)
+
+    async def run() -> list[dict[str, object]]:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await fetch_lever("example", client)
+
+    jobs = asyncio.run(run())
+    assert len(jobs) == 101
+    assert "skip=0" in calls[0]
+    assert "skip=100" in calls[1]
+    assert len(calls) == 2
+
+
+def test_dedupe_hash_keeps_same_title_at_different_locations_separate() -> None:
+    bangalore = dedupe_hash("Workato", "Intern, Product Management", "Bangalore")
+    singapore = dedupe_hash("Workato", "Intern, Product Management", "Singapore")
+    assert bangalore != singapore
 
 
 def test_recorded_greenhouse_fixture_parses_official_format() -> None:
@@ -144,6 +174,9 @@ def test_internship_title_detector_cases(title: str, description: str, expected:
         ("Internship Program Lead", ""),
         ("Campus Recruiter", "Manage the internship and graduate program"),
         ("Full-Time Engineer", "We offer a summer internship program"),
+        ("Campus Crew Ambassador", "Student Program"),
+        ("Engineering Manager - Backend", "India’s fastest-growing internet commerce company"),
+        ("Hub Director, East Africa Hub", "Nairobi, Kenya"),
     ],
 )
 def test_internship_detector_rejects_lookalikes_and_full_time_roles(

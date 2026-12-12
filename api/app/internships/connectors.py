@@ -68,12 +68,26 @@ async def fetch_lever(token: str, client: httpx.AsyncClient) -> list[dict[str, o
     region = "eu" if token.strip().lower().startswith("eu.") else None
     host = "api.eu.lever.co" if region else "api.lever.co"
     site = clean[3:] if region else clean
-    url = validate_public_url(f"https://{host}/v0/postings/{site}?mode=json&limit=100")
-    response = await client.get(
-        url,
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-        follow_redirects=False,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    return [job for job in payload if isinstance(job, dict)] if isinstance(payload, list) else []
+    jobs: list[dict[str, object]] = []
+    skip = 0
+    while True:
+        url = validate_public_url(
+            f"https://{host}/v0/postings/{site}?mode=json&limit=100&skip={skip}"
+        )
+        response = await client.get(
+            url,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+            follow_redirects=False,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        page = (
+            [job for job in payload if isinstance(job, dict)]
+            if isinstance(payload, list)
+            else []
+        )
+        jobs.extend(page)
+        if len(page) < 100:
+            break
+        skip += 100
+    return jobs

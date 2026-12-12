@@ -5,6 +5,7 @@ import asyncio
 import csv
 import json
 import random
+import re
 from pathlib import Path
 from typing import Any
 
@@ -202,6 +203,50 @@ def generate_labelling_file(live: Path, destination: Path) -> int:
     return len(sample)
 
 
+def generate_audit_files(live: Path, duplicate_output: Path, recall_output: Path) -> None:
+    postings = json.loads(live.read_text())
+    groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    for posting in postings:
+        key = (
+            str(posting["company"]).strip().lower(),
+            re.sub(r"\W+", " ", str(posting["title"]).strip().lower()).strip(),
+            str(posting["location"]).strip().lower(),
+        )
+        groups.setdefault(key, []).append(posting)
+    duplicate_groups = [
+        {
+            "title": values[0]["title"],
+            "company": values[0]["company"],
+            "locations": sorted({str(value["location"]) for value in values}),
+            "providers": sorted({str(value["provider"]) for value in values}),
+            "source_ids": [str(value["source_id"]) for value in values],
+        }
+        for values in groups.values()
+        if len(values) > 1
+    ]
+    duplicate_output.write_text(json.dumps(duplicate_groups, indent=2))
+
+    pattern = re.compile(
+        r"intern|trainee|apprentice|graduate|student|campus|fresher|early\s*career|co[- ]?op",
+        re.I,
+    )
+    recall_matches = [
+        {
+            "company": posting["company"],
+            "title": posting["title"],
+            "provider": posting["provider"],
+            "location": posting["location"],
+            "description_prefix": posting["description"][:200],
+        }
+        for posting in postings
+        if not posting["is_internship"]
+        and pattern.search(
+            f"{posting['title']}\n{posting['description'][:200]}"
+        )
+    ]
+    recall_output.write_text(json.dumps(recall_matches, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Run M4 live ingestion and generate labelling data"
@@ -213,6 +258,11 @@ def main() -> None:
     args = parser.parse_args()
     report = asyncio.run(live_ingest(args.board, args.live_output))
     count = generate_labelling_file(args.live_output, args.labelling_output)
+    generate_audit_files(
+        args.live_output,
+        ROOT / "eval" / "m4_duplicate_groups.json",
+        ROOT / "eval" / "m4_excluded_recall_matches.json",
+    )
     final_report = {"labelling_rows": count, **report}
     args.report_output.write_text(json.dumps(final_report, indent=2))
     print(json.dumps(final_report, indent=2))
