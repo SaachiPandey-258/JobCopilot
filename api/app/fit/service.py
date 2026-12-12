@@ -322,7 +322,7 @@ def compose_note(*, title: str, company: str, claims: list[DraftClaim], person_n
     signature = _first_name_signature(person_name)
     return (
         "Hello,\n\n"
-        f"I am applying for the {title} internship at {company}. "
+        f"I am applying for the {title} role at {company}. "
         "A few things from my background that fit the role:\n\n"
         f"{bullets}\n\n"
         "I would be glad to share more. Thank you for your time.\n\n"

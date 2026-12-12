@@ -404,7 +404,7 @@ def test_note_without_ai_uses_resume_lines_and_says_so_plainly(
     client, _, csrf, _ = owner
     first = post(client, "/fit/note", csrf, internship_id="fit-post").json()
     assert "Built REST APIs with Python and FastAPI" in first["note"]
-    assert "Backend Intern internship at Example" in first["note"]
+    assert "Backend Intern role at Example" in first["note"]
     assert first["note"].rstrip().endswith("Jordan Lee")
     assert first["message"] is not None and "AI writing is not available" in first["message"]
     assert first["cache_hit"] is False

@@ -298,34 +298,44 @@ def _assess_resume_rows(rows: list[_Row], lines: list[ResumeLine], listed: set[s
                     used.add(best.id)
 
 
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def _suggestions(rows: list[_Row]) -> list[str]:
-    missing_required = [
-        r for r in rows if r.tier == "required" and not r.passed and r.kind != "eligibility"
+    """At most five plain suggestions. None of them claims experience the resume lacks."""
+    missing_skills = [
+        r.label for r in rows if r.tier == "required" and r.kind == "skill" and not r.passed
     ]
-    missing_preferred = [r for r in rows if r.tier == "preferred" and not r.passed]
-    list_only = [r for r in rows if r.list_only]
+    missing_text = [
+        r for r in rows if r.tier == "required" and r.kind == "sentence" and not r.passed
+    ]
+    missing_nice = [r.label for r in rows if r.tier == "preferred" and not r.passed]
+    list_only = [r.label for r in rows if r.list_only]
     eligibility_gaps = [r for r in rows if r.kind == "eligibility" and not r.passed]
     out: list[str] = []
-    for row in missing_required[:3]:
-        if row.kind == "skill":
-            out.append(
-                f"The posting asks for {row.label}. If you have used it, add a bullet "
-                f"showing where. {ADD_ONLY_IF_TRUE}"
-            )
-        else:
-            out.append(
-                f"The posting asks: {row.label} If it applies to you, make it clear on "
-                f"your resume. {ADD_ONLY_IF_TRUE}"
-            )
+    if missing_skills:
+        out.append(
+            f"The posting asks for {_join(missing_skills[:4])}. If you have used "
+            f"{'it' if len(missing_skills[:4]) == 1 else 'any of them'}, add a bullet "
+            f"showing where. {ADD_ONLY_IF_TRUE}"
+        )
+    for row in missing_text[:1]:
+        out.append(
+            f"The posting asks: {row.label} If it applies to you, make it clear on "
+            f"your resume. {ADD_ONLY_IF_TRUE}"
+        )
     for row in eligibility_gaps[:1]:
         out.append(f"Check this before you apply. {row.label} is the posting's requirement.")
-    for row in list_only[:2]:
+    if list_only:
         out.append(
-            f"{row.label} is only in your skills list. A bullet showing how you used it "
-            f"would be stronger. {ADD_ONLY_IF_TRUE}"
+            f"{_join(list_only[:3])} {'is' if len(list_only[:3]) == 1 else 'are'} only in your "
+            f"skills list. A bullet showing how you used "
+            f"{'it' if len(list_only[:3]) == 1 else 'them'} would be stronger. "
+            f"{ADD_ONLY_IF_TRUE}"
         )
-    for row in missing_preferred[:1]:
-        out.append(f"{row.label} is a nice-to-have here. {ADD_ONLY_IF_TRUE}")
+    if missing_nice:
+        out.append(f"Nice to have here: {_join(missing_nice[:3])}. {ADD_ONLY_IF_TRUE}")
     return list(dict.fromkeys(out))[:MAX_SUGGESTIONS]
 
 
