@@ -12,7 +12,7 @@ export function InternshipCard({ posting, open, action, busy = false }: {
       <span className="job-company">{posting.company}</span>
       <span className="job-meta">{posting.location || "Location not stated"}</span>
       <span className="job-meta">{posting.stipend_disclosed && posting.stipend_inr_month !== null
-        ? `₹${posting.stipend_inr_month.toLocaleString("en-IN")}/month` : "Not stated"} · {posting.duration || "Duration not stated"}</span>
+        ? `₹${posting.stipend_inr_month.toLocaleString("en-IN")}/month` : "Not stated"} · {posting.duration && !/^[-\s]*0(?:\D|$)/.test(posting.duration) ? posting.duration : "Duration not stated"}</span>
       <span className="match-percent">{Math.round(posting.match_score)}% match</span>
     </button>
     <div className="job-icons">

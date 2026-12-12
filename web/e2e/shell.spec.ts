@@ -18,7 +18,7 @@ test("signup renders structured validation messages", async ({ page }) => {
 test("feed keeps loading separate from empty results", async ({ page }) => {
   let release!: () => void;
   const pending = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/api/internships", async r => { await pending; await r.fulfill({ json: [] }); });
+  await page.route(/\/api\/internships(?:\?.*)?$/, async r => { await pending; await r.fulfill({ json: [] }); });
   await page.route("**/api/resumes", r => r.fulfill({ json: [] }));
   await page.route("**/api/tracker/cards", r => r.fulfill({ json: [] }));
   await page.goto("/internships");
