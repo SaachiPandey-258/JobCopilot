@@ -14,6 +14,7 @@ from app.db.session import check_db_health
 from app.internships.router import router as internships_router
 from app.onboarding.router import router as onboarding_router
 from app.resumes.router import router as resumes_router
+from app.tracker.router import router as tracker_router
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ app.include_router(auth_router)
 app.include_router(onboarding_router)
 app.include_router(resumes_router)
 app.include_router(internships_router)
+app.include_router(tracker_router)
 
 
 @app.middleware("http")

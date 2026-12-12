@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.tracker.statuses import TrackerStatus
+
 
 class InternshipResponse(BaseModel):
     id: str
@@ -34,6 +36,7 @@ class InternshipMatchResponse(InternshipResponse):
     saved: bool
     hidden: bool
     feedback: Literal["relevant", "not_relevant"] | None
+    tracker_status: TrackerStatus | None
 
 
 class InternshipActionPayload(BaseModel):

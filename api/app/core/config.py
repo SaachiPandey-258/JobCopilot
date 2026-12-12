@@ -2,8 +2,10 @@
 
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.tracker.statuses import DEFAULT_TRACKER_STATUSES, TrackerStatus
 
 
 class Settings(BaseSettings):
@@ -41,6 +43,9 @@ class Settings(BaseSettings):
     matching_skill_weight: float = Field(default=0.6, ge=0.0, le=1.0)
     matching_embedding_weight: float = Field(default=0.4, ge=0.0, le=1.0)
     matching_embedding_model: str = Field(default="BAAI/bge-small-en-v1.5")
+    tracker_statuses: list[TrackerStatus] = Field(
+        default_factory=lambda: list(DEFAULT_TRACKER_STATUSES)
+    )
 
     resume_max_bytes: int = Field(default=5 * 1024 * 1024)
     resume_max_pages: int = Field(default=10)
@@ -59,6 +64,17 @@ class Settings(BaseSettings):
         if self.matching_skill_weight + self.matching_embedding_weight <= 0:
             raise ValueError("At least one matching score weight must be positive")
         return self
+
+    @field_validator("tracker_statuses")
+    @classmethod
+    def validate_tracker_statuses(
+        cls, value: list[TrackerStatus]
+    ) -> list[TrackerStatus]:
+        if len(value) != len(DEFAULT_TRACKER_STATUSES) or set(value) != set(
+            DEFAULT_TRACKER_STATUSES
+        ):
+            raise ValueError("Tracker status configuration must contain each column once")
+        return value
 
     @property
     def cors_origin_list(self) -> list[str]:

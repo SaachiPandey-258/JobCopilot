@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import datetime
+from typing import cast
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -29,6 +30,9 @@ from app.llm.client import LLMClient, get_llm_client
 from app.matching.models import UserInternshipAction
 from app.matching.scoring import MatchScore, score_internships
 from app.onboarding.models import UserPreferences
+from app.tracker.models import TrackerCard
+from app.tracker.service import ensure_internship_card
+from app.tracker.statuses import TrackerStatus
 
 router = APIRouter(prefix="/internships", tags=["internships"])
 
@@ -98,6 +102,19 @@ async def list_internships(
         )
     ).scalars().all()
     actions_by_internship = {action.internship_id: action for action in actions}
+    tracker_cards = (
+        await db.execute(
+            select(TrackerCard).where(
+                TrackerCard.user_id == user.id,
+                TrackerCard.internship_id.is_not(None),
+            )
+        )
+    ).scalars().all()
+    tracker_statuses = {
+        card.internship_id: card.status
+        for card in tracker_cards
+        if card.internship_id is not None
+    }
     filtered_rows = []
     for row in rows:
         action = actions_by_internship.get(row.id)
@@ -108,7 +125,11 @@ async def list_internships(
         filtered_rows.append(row)
     matches = await asyncio.to_thread(score_internships, filtered_rows, preferences)
     return [
-        _match_response(match, actions_by_internship.get(match.internship.id))
+        _match_response(
+            match,
+            actions_by_internship.get(match.internship.id),
+            tracker_statuses.get(match.internship.id),
+        )
         for match in matches
     ]
 
@@ -116,6 +137,7 @@ async def list_internships(
 def _match_response(
     match: MatchScore,
     action: UserInternshipAction | None,
+    tracker_status: str | None,
 ) -> InternshipMatchResponse:
     row = match.internship
     return InternshipMatchResponse(
@@ -143,6 +165,7 @@ def _match_response(
         saved=action.saved if action else False,
         hidden=action.hidden if action else False,
         feedback=action.feedback if action else None,
+        tracker_status=cast(TrackerStatus, tracker_status) if tracker_status else None,
     )
 
 
@@ -188,6 +211,13 @@ async def update_internship_action(
         action.hidden = payload.hidden
     if "feedback" in payload.model_fields_set:
         action.feedback = payload.feedback
+    if payload.saved is True:
+        await ensure_internship_card(
+            db=db,
+            user_id=session.user_id,
+            internship=posting,
+            status="Saved",
+        )
 
     await db.commit()
     return InternshipActionResponse(

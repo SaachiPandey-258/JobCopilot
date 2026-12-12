@@ -12,6 +12,7 @@ from app.internships import models as internship_models  # noqa: F401
 from app.matching import models as matching_models  # noqa: F401
 from app.onboarding import models as onboarding_models  # noqa: F401
 from app.resumes import models as resume_models  # noqa: F401
+from app.tracker import models as tracker_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
