@@ -1,24 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Internship, listInternships } from "@/lib/api";
+import { useCallback, useEffect, useState } from "react";
+import { Internship, listInternships, updateInternshipAction } from "@/lib/api";
 
 export default function InternshipsPage() {
   const [postings, setPostings] = useState<Internship[]>([]);
   const [error, setError] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [includeHidden, setIncludeHidden] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  useEffect(() => {
-    listInternships()
+  const loadPostings = useCallback(() => {
+    setError("");
+    listInternships({ savedOnly, includeHidden })
       .then(setPostings)
       .catch((err: Error) => setError(err.message));
-  }, []);
+  }, [includeHidden, savedOnly]);
+
+  useEffect(() => {
+    loadPostings();
+  }, [loadPostings]);
+
+  async function updateAction(
+    posting: Internship,
+    action: { saved?: boolean; hidden?: boolean; feedback?: "relevant" | "not_relevant" | null },
+  ) {
+    setBusyId(posting.id);
+    setError("");
+    try {
+      await updateInternshipAction(posting.id, action);
+      loadPostings();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold text-indigo-600">M4</p>
+          <p className="text-sm font-semibold text-indigo-600">M5 · Personalized matches</p>
           <h1 className="text-2xl font-bold text-slate-900">Internships</h1>
         </div>
         <Link href="/app" className="text-sm font-medium text-slate-700 hover:text-indigo-600">
@@ -26,9 +50,27 @@ export default function InternshipsPage() {
         </Link>
       </div>
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <div className="mb-5 flex flex-wrap gap-5 text-sm text-slate-700">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={savedOnly}
+            onChange={(event) => setSavedOnly(event.target.checked)}
+          />
+          Saved only
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={includeHidden}
+            onChange={(event) => setIncludeHidden(event.target.checked)}
+          />
+          Include hidden
+        </label>
+      </div>
       {postings.length === 0 && !error && (
         <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-          No internships ingested yet.
+          No internships match these filters yet.
         </p>
       )}
       <div className="grid gap-4">
@@ -40,6 +82,9 @@ export default function InternshipsPage() {
                 <p className="mt-1 text-sm text-slate-600">
                   {posting.company} · {posting.location}
                 </p>
+                <p className="mt-1 text-sm font-medium text-indigo-700">
+                  Match score: {posting.match_score.toFixed(0)}%
+                </p>
               </div>
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
                 {posting.source}
@@ -48,6 +93,9 @@ export default function InternshipsPage() {
             {posting.skills.length > 0 && (
               <p className="mt-3 text-xs text-slate-500">Skills: {posting.skills.join(", ")}</p>
             )}
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
+              {posting.match_reasons.map((reason) => <li key={reason}>{reason}</li>)}
+            </ul>
             <p className="mt-3 text-sm text-slate-700">
               {posting.stipend_disclosed
                 ? `₹${posting.stipend_inr_month?.toLocaleString("en-IN")}/month`
@@ -63,6 +111,52 @@ export default function InternshipsPage() {
                 View posting
               </a>
             )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busyId === posting.id}
+                aria-pressed={posting.saved}
+                onClick={() => updateAction(posting, { saved: !posting.saved })}
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {posting.saved ? "Unsave" : "Save"}
+              </button>
+              <button
+                type="button"
+                disabled={busyId === posting.id}
+                aria-pressed={posting.hidden}
+                onClick={() => updateAction(posting, { hidden: !posting.hidden })}
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {posting.hidden ? "Unhide" : "Hide"}
+              </button>
+              <button
+                type="button"
+                disabled={busyId === posting.id}
+                aria-pressed={posting.feedback === "relevant"}
+                onClick={() =>
+                  updateAction(posting, {
+                    feedback: posting.feedback === "relevant" ? null : "relevant",
+                  })
+                }
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                Relevant
+              </button>
+              <button
+                type="button"
+                disabled={busyId === posting.id}
+                aria-pressed={posting.feedback === "not_relevant"}
+                onClick={() =>
+                  updateAction(posting, {
+                    feedback: posting.feedback === "not_relevant" ? null : "not_relevant",
+                  })
+                }
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                Not relevant
+              </button>
+            </div>
           </article>
         ))}
       </div>

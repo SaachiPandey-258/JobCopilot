@@ -82,9 +82,19 @@ export interface Internship {
   stipend_inr_month: number | null;
   stipend_disclosed: boolean;
   remote: boolean;
+  duration: string | null;
+  deadline: string | null;
   url: string;
   published_at: string | null;
   is_internship: boolean;
+  match_score: number;
+  skill_overlap: number;
+  embedding_similarity: number;
+  matched_skills: string[];
+  match_reasons: string[];
+  saved: boolean;
+  hidden: boolean;
+  feedback: "relevant" | "not_relevant" | null;
 }
 
 export interface AuthResponse {
@@ -242,6 +252,28 @@ export async function updateRoleMapping(payload: {
   });
 }
 
-export async function listInternships(): Promise<Internship[]> {
-  return request<Internship[]>("/internships", { method: "GET" });
+export async function listInternships(options: {
+  savedOnly?: boolean;
+  includeHidden?: boolean;
+} = {}): Promise<Internship[]> {
+  const query = new URLSearchParams();
+  if (options.savedOnly) query.set("saved_only", "true");
+  if (options.includeHidden) query.set("include_hidden", "true");
+  const queryString = query.toString();
+  const suffix = queryString ? `?${queryString}` : "";
+  return request<Internship[]>(`/internships${suffix}`, { method: "GET" });
+}
+
+export async function updateInternshipAction(
+  internshipId: string,
+  payload: {
+    saved?: boolean;
+    hidden?: boolean;
+    feedback?: "relevant" | "not_relevant" | null;
+  },
+): Promise<Pick<Internship, "saved" | "hidden" | "feedback">> {
+  return request(`/internships/${encodeURIComponent(internshipId)}/actions`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }
