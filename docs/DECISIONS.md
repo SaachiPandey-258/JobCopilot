@@ -27,3 +27,21 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Decision:** Use `ruff` (lint + format), `mypy` (strict static typing), `pytest` (API tests), ESLint + Prettier + TypeScript (web), `vitest` (web unit tests), and GitHub Actions for CI.
 - **Alternatives:** Black/Flake8/isort separately; Jest; paid CI/monitoring.
 - **Why:** `ruff` replaces multiple Python tools at high speed; `vitest` is fast and native to modern ESM/TypeScript; GitHub Actions provides generous free minutes for public repos.
+
+## ADR-005: Progressive Throttling in Postgres Instead of Hard Lockout
+- **Milestone:** M1
+- **Decision:** Store login failure counters and `blocked_until` timestamps in Postgres (`auth_throttles`) keyed by both `(scope="account", key=email)` and `(scope="ip", key=client_ip)` using exponential backoff (3 free attempts, then 5s, 15s, 60s, 300s, 900s cooldowns within a 15-minute rolling window).
+- **Alternatives:** Permanent/hard account lockout; Redis-backed rate limiting; in-memory counters.
+- **Why:** Hard lockouts allow attackers to DoS legitimate users by deliberately failing logins; progressive throttling slows brute-force attacks while letting legitimate users recover without admin intervention. Storing state in Postgres avoids adding Redis (ADR-001) and survives API restarts/cold starts.
+
+## ADR-006: Env-Configurable Cookie Secure Flag & Double-Submit CSRF
+- **Milestone:** M1
+- **Decision:** Set `jc_session` (`HttpOnly`, `SameSite=Lax`, signed via `itsdangerous`) and `jc_csrf` (readable by JS, `SameSite=Lax`) with `Secure` controlled by `COOKIE_SECURE` (`false` for local HTTP dev, `true` in production HTTPS). State-changing authenticated routes require `X-CSRF-Token` matching `session.csrf_token`.
+- **Alternatives:** Hardcoded `Secure=True` (breaks `http://localhost` in Safari/some browsers); Bearer tokens in `localStorage`.
+- **Why:** `HttpOnly` cookies prevent XSS token theft; `COOKIE_SECURE` keeps local development frictionless while enforcing `Secure` in production.
+
+## ADR-007: No Silent Account Merging & No Email Verification/Password Reset
+- **Milestone:** M1
+- **Decision:** (1) If Google OIDC returns an email that already belongs to an email-and-password account (`google_sub is None`), reject the login and redirect with `account_exists_password` rather than silently linking. (2) Omit email verification and password reset in this build.
+- **Alternatives:** Auto-merging on verified Google email; integrating an SMTP/email provider.
+- **Why:** (1) Prevents pre-hijacking or unexpected credential-provider confusion; explicit linking after password sign-in is safer. (2) Sending any email is a hard non-goal in this build.

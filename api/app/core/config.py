@@ -1,5 +1,7 @@
 """Application configuration loaded from environment variables."""
 
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -18,6 +20,15 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000)
     secret_key: str = Field(default="dev-secret-change-in-production")
     cors_origins: str = Field(default="http://localhost:3000")
+    frontend_url: str = Field(default="http://localhost:3000")
+
+    cookie_secure: bool = Field(default=False)
+    cookie_samesite: Literal["lax", "strict", "none"] = Field(default="lax")
+    session_ttl_hours: int = Field(default=168)
+
+    google_client_id: str = Field(default="")
+    google_client_secret: str = Field(default="")
+    google_redirect_uri: str = Field(default="http://localhost:8000/auth/google/callback")
 
     database_url: str = Field(
         default="postgresql+asyncpg://jobcopilot:jobcopilot_dev_password@postgres:5432/jobcopilot"
