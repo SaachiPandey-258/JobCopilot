@@ -23,8 +23,10 @@
 - [x] Added canonical company/title/location deduplication and the `/internships` protected list UI.
 - [x] Generated 20-row `eval/m4_postings_labelling.csv` with labelling instructions.
 - [x] Applied migration `0005` locally and verified it against PostgreSQL.
-- [x] `make check` is green: Ruff, mypy, 28 API tests, ESLint, TypeScript, 4 Web Vitest tests, and Web build.
+- [x] `make check` is green: Ruff, mypy, 70 API tests, ESLint, TypeScript, 4 Web Vitest tests, and Web build.
 - [x] `make e2e` is green: 2 Playwright Chromium tests.
+- [x] Expanded stipend parser coverage to 30 distinct INR/non-INR cases and internship-title detection cases, including Summer Analyst, Graduate Trainee, Apprentice, and Co-op.
+- [x] Documented that non-INR stipends are undisclosed and Ashby was intentionally excluded after official endpoint verification could not confirm a public format.
 - [x] Pushed and confirmed GitHub Actions API, Web, and e2e jobs are green.
 - [x] **M4 complete** — marked verified on commit `1520a17b5ae73cbd523b787f18b7a2c44e4b44bb`.
 

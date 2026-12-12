@@ -32,6 +32,7 @@ This document tracks JobCopilot's security posture, threat model, and controls a
 ### Planned Controls (M4–M9)
 - **M4/M6 (Ingestion & URLs):** Strict HTTPS-only exact-host SSRF allowlist for Greenhouse and Lever ATS APIs; redirects are disabled and user-supplied URLs are never fetched server-side.
 - **M4 (Job Descriptions):** Job text is delimited as `<UNTRUSTED_JOB_DESCRIPTION>` in every external LLM prompt, and the LLM is called only when rules leave required fields empty.
+- **M4 (Stipends):** Only explicit INR/month values are disclosed. USD, GBP, EUR, and other currencies are not converted and are currently treated as undisclosed.
 - **M7/M8 (LLM & Agent):** Job descriptions and resumes delimited as untrusted data; PII redaction before external LLM calls; grounding verifier on agent outputs; prompt-injection test suite.
 
 ## 3. Known Scope Limitations

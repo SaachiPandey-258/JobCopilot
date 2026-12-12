@@ -53,10 +53,68 @@ def test_recorded_lever_fixture_parses_official_format() -> None:
 
 
 def test_stipend_requires_explicit_disclosure_and_never_guesses() -> None:
-    assert extract_stipend("₹25,000 per month") == (25000, True)
-    assert extract_stipend("Stipend: INR 15000 monthly") == (15000, True)
     assert extract_stipend("Competitive compensation; details discussed later") == (None, False)
     assert extract_stipend("This is a remote unpaid internship") == (None, False)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("₹25,000 per month", (25000, True)),
+        ("Stipend: INR 15000 monthly", (15000, True)),
+        ("INR 20,000 pm", (20000, True)),
+        ("Rs. 18,500/month", (18500, True)),
+        ("Rs 12k per month", (12000, True)),
+        ("Stipend ₹30k monthly", (30000, True)),
+        ("Monthly stipend: ₹45,000", (45000, True)),
+        ("₹12,000/- per month", (12000, True)),
+        ("INR 8,000/- pm", (8000, True)),
+        ("INR 10000", (10000, True)),
+        ("Rs.25000", (25000, True)),
+        ("₹ 16,500 / month", (16500, True)),
+        ("monthly stipend INR 22500", (22500, True)),
+        ("stipend is Rs 9,999", (9999, True)),
+        ("₹50k INR per month", (50000, True)),
+        ("INR 35000 monthly stipend", (35000, True)),
+        ("Rs 27.5k/month", (27500, True)),
+        ("₹18.2k pm", (18200, True)),
+        ("Compensation: INR 60000 per month", (60000, True)),
+        ("Stipend - Rs. 15000 /month", (15000, True)),
+        ("$500 per month", (None, False)),
+        ("USD 500 monthly", (None, False)),
+        ("£1,200 per month", (None, False)),
+        ("EUR 800/month", (None, False)),
+        ("€900 monthly stipend", (None, False)),
+        ("competitive salary", (None, False)),
+        ("paid internship", (None, False)),
+        ("stipend discussed during interview", (None, False)),
+        ("unpaid position", (None, False)),
+        ("stipend to be determined", (None, False)),
+    ],
+)
+def test_distinct_stipend_cases(text: str, expected: tuple[int | None, bool]) -> None:
+    assert extract_stipend(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("title", "description", "expected"),
+    [
+        ("Software Engineering Intern", "", True),
+        ("Summer Analyst", "", True),
+        ("Graduate Trainee", "", True),
+        ("Apprentice Engineer", "", True),
+        ("Co-op Software Developer", "", True),
+        ("Co-op", "", True),
+        ("Machine Learning Internship", "", True),
+        ("Trainee Analyst", "", True),
+        ("Interns - Backend", "", True),
+        ("Senior Software Engineer", "Build production APIs", False),
+        ("Software Developer", "This is a full-time role", False),
+        ("Summer Intern", "", True),
+    ],
+)
+def test_internship_title_detector_cases(title: str, description: str, expected: bool) -> None:
+    assert is_internship(title, description) is expected
 
 
 def test_internship_detector_and_rules_extraction() -> None:

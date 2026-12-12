@@ -11,7 +11,8 @@ from app.llm.client import LLMClient
 from app.onboarding.vocabulary import load_skills_vocabulary, normalize_skills
 
 INTERNSHIP_PATTERN = re.compile(
-    r"\b(intern(?:ship)?|interns|trainee|apprentice|co[- ]op)\b", re.IGNORECASE
+    r"\b(intern(?:ship)?|interns|trainee|apprentice|co[- ]op|summer\s+analyst)\b",
+    re.IGNORECASE,
 )
 REQUIREMENT_PATTERN = re.compile(
     r"\b(requirement|requirements|must|required|should|preferred)\b",
@@ -62,7 +63,9 @@ def extract_stipend(description: str) -> tuple[int | None, bool]:
         amount = float(match.group(1).replace(",", ""))
     except ValueError:
         return None, False
-    in_thousands = bool(re.search(r"(?:₹|rs\.?|inr)\s*\d[\d,]*\s*k\b", description, re.I))
+    in_thousands = bool(
+        re.search(r"(?:₹|rs\.?|inr)\s*\d[\d,]*(?:\.\d+)?\s*k\b", description, re.I)
+    )
     monthly = amount * 1000 if in_thousands else amount
     return int(monthly), True
 

@@ -9,6 +9,8 @@ Open `m4_postings_labelling.csv` and fill these columns for each row:
 - `expected_stipend_inr_month`: leave blank unless the posting explicitly states a monthly INR stipend.
 - `stipend_disclosed`: `true` only when an explicit monthly INR stipend is present; otherwise `false`.
 - `expected_remote`: `true` only for explicit remote/WFH/location text; otherwise `false`.
+- `expected_duration`: preserve the explicitly stated duration, for example `3 months` or `12 weeks`; leave blank if absent.
+- `expected_deadline`: preserve an explicit ISO date (`YYYY-MM-DD`) or leave blank if absent.
 
 Do not convert USD stipends or infer INR values. Do not fill location, title, or company if the source text does not contain them. Keep free-text fields concise.
 

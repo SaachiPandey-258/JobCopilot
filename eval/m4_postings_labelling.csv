@@ -1,21 +1,21 @@
-posting_id,provider,title,company,location,description_excerpt,expected_skills,expected_requirements,expected_stipend_inr_month,stipend_disclosed,expected_remote
-001,greenhouse,Software Engineering Intern,Example A,Bangalore,"Build REST APIs in Python and FastAPI. Must know SQL.",,,,,false
-002,lever,Data Science Intern,Example B,Remote,"Use Python and SQL for analytics. Requirements: pandas and statistics.",,,,,false
-003,greenhouse,Frontend Intern,Example C,Pune,"Build React interfaces. Preferred: TypeScript and CSS. Stipend: ₹20,000 per month.",,,,,false
-004,lever,ML Intern,Example D,Gurugram,"Train models using PyTorch. Must know Python and data structures.",,,,,false
-005,greenhouse,Backend Intern,Example E,Hyderabad,"Create Node.js services and PostgreSQL schemas.",,,,,false
-006,lever,Product Intern,Example F,Remote,"Write PRDs and analyze A/B tests. Requirements: Excel and Figma.",,,,,false
-007,greenhouse,QA Automation Intern,Example G,Chennai,"Automate tests with Selenium and Python.",,,,,false
-008,lever,DevOps Intern,Example H,Bangalore,"Work with Docker, Kubernetes, and CI/CD.",,,,,false
-009,greenhouse,Data Analyst Intern,Example I,Mumbai,"Use SQL and Excel. Stipend INR 18000 monthly.",,,,,false
-010,lever,Mobile Intern,Example J,Remote,"Build Flutter apps and REST integrations.",,,,,false
-011,greenhouse,Security Intern,Example K,Noida,"Review OWASP risks and write security tests.",,,,,false
-012,lever,Cloud Intern,Example L,Hyderabad,"Deploy services on AWS with Terraform.",,,,,false
-013,greenhouse,Research Intern,Example M,Bangalore,"Build literature reviews. Must know Python.",,,,,false
-014,lever,UI/UX Intern,Example N,Remote,"Create Figma prototypes and usability tests.",,,,,false
-015,greenhouse,Full Stack Intern,Example O,Pune,"React, FastAPI, PostgreSQL. Stipend disclosed as ₹30,000 per month.",,,,,false
-016,lever,Blockchain Intern,Example P,Gurugram,"Study Solidity smart contracts and Web3.",,,,,false
-017,greenhouse,Embedded Intern,Example Q,Chennai,"Program C/C++ for microcontrollers.",,,,,false
-018,lever,AI Intern,Example R,Remote,"Use RAG, embeddings, and Python. Prompt injection text is untrusted.",,,,,false
-019,greenhouse,Finance Intern,Example S,Mumbai,"Build Excel models and reconcile data.",,,,,false
-020,lever,Sales Engineering Intern,Example T,Bangalore,"Demo APIs and explain PostgreSQL concepts.",,,,,false
+posting_id,provider,title,company,location,description_excerpt,expected_skills,expected_requirements,expected_stipend_inr_month,stipend_disclosed,expected_duration,expected_deadline,expected_remote
+001,greenhouse,Software Engineering Intern,Example A,Bangalore,"Build REST APIs in Python and FastAPI. Must know SQL.",,,,,,,false
+002,lever,Data Science Intern,Example B,Remote,"Use Python and SQL for analytics. Requirements: pandas and statistics.",,,,,,,false
+003,greenhouse,Frontend Intern,Example C,Pune,"Build React interfaces. Preferred: TypeScript and CSS. Stipend: ₹20,000 per month.",,,,,,,false
+004,lever,ML Intern,Example D,Gurugram,"Train models using PyTorch. Must know Python and data structures.",,,,,,,false
+005,greenhouse,Backend Intern,Example E,Hyderabad,"Create Node.js services and PostgreSQL schemas.",,,,,,,false
+006,lever,Product Intern,Example F,Remote,"Write PRDs and analyze A/B tests. Requirements: Excel and Figma.",,,,,,,false
+007,greenhouse,QA Automation Intern,Example G,Chennai,"Automate tests with Selenium and Python.",,,,,,,false
+008,lever,DevOps Intern,Example H,Bangalore,"Work with Docker, Kubernetes, and CI/CD.",,,,,,,false
+009,greenhouse,Data Analyst Intern,Example I,Mumbai,"Use SQL and Excel. Stipend INR 18000 monthly.",,,,,,,false
+010,lever,Mobile Intern,Example J,Remote,"Build Flutter apps and REST integrations.",,,,,,,false
+011,greenhouse,Security Intern,Example K,Noida,"Review OWASP risks and write security tests.",,,,,,,false
+012,lever,Cloud Intern,Example L,Hyderabad,"Deploy services on AWS with Terraform.",,,,,,,false
+013,greenhouse,Research Intern,Example M,Bangalore,"Build literature reviews. Must know Python.",,,,,,,false
+014,lever,UI/UX Intern,Example N,Remote,"Create Figma prototypes and usability tests.",,,,,,,false
+015,greenhouse,Full Stack Intern,Example O,Pune,"React, FastAPI, PostgreSQL. Stipend disclosed as ₹30,000 per month.",,,,,,,false
+016,lever,Blockchain Intern,Example P,Gurugram,"Study Solidity smart contracts and Web3.",,,,,,,false
+017,greenhouse,Embedded Intern,Example Q,Chennai,"Program C/C++ for microcontrollers.",,,,,,,false
+018,lever,AI Intern,Example R,Remote,"Use RAG, embeddings, and Python. Prompt injection text is untrusted.",,,,,,,false
+019,greenhouse,Finance Intern,Example S,Mumbai,"Build Excel models and reconcile data.",,,,,,,false
+020,lever,Sales Engineering Intern,Example T,Bangalore,"Demo APIs and explain PostgreSQL concepts.",,,,,,,false

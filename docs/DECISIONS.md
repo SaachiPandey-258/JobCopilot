@@ -53,6 +53,7 @@ This log records key technical decisions, alternatives considered, and rationale
 - **Alternatives:** Scraping ATS-hosted HTML or broad third-party aggregators.
 - **Why:** Official JSON endpoints are stable, keyless, and free. An exact-host allowlist prevents URL/redirect SSRF. HTML scraping would be brittle and is non-goal scope.
 - **Stipend/compensation:** Stipends are extracted only when an explicit monetary monthly stipend or range is present. Absence always yields `stipend_disclosed=false`; the system never guesses or converts an undisclosed value.
+- **Currency scope:** Non-INR stipends (including USD, GBP, EUR, and other currencies) are currently treated as undisclosed. The parser does not convert or infer an INR amount. Ashby was deliberately dropped as an M4 provider because its current public official endpoint format was not verifiable from the available official documentation; Greenhouse and Lever endpoint formats were verified and recorded above.
 
 ## ADR-008: First-Party Proxy Rewrites, Hashed/Rotated Sessions, and Email+IP Throttling
 - **Milestone:** M2 (Auth Hardening)
