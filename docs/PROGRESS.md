@@ -25,7 +25,8 @@
 - [x] Applied migration `0005` locally and verified it against PostgreSQL.
 - [x] `make check` is green: Ruff, mypy, 28 API tests, ESLint, TypeScript, 4 Web Vitest tests, and Web build.
 - [x] `make e2e` is green: 2 Playwright Chromium tests.
-- [ ] Push and confirm GitHub Actions API, Web, and e2e jobs are green.
+- [x] Pushed and confirmed GitHub Actions API, Web, and e2e jobs are green.
+- [x] **M4 complete** — marked verified on commit `1520a17b5ae73cbd523b787f18b7a2c44e4b44bb`.
 
 - [x] **M0: Foundation** — Monorepo scaffold, Docker Compose (`api`, `web`, `postgres+pgvector`), health endpoints, Alembic initial migration, lint/type-check/test tooling, CI workflow, `.env.example`, `README.md`, and `docs/`.
 - [x] **M1: Authentication** — Google OIDC + email/password (argon2), server-side sessions, CSRF, Postgres-backed progressive throttling, `/me`, protected web shell.
