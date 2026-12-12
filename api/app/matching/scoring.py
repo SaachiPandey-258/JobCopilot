@@ -1,4 +1,4 @@
-"""Hard eligibility filters and configurable skill/embedding match scores."""
+"""Preference-aware ranking with an explicit strict comparison mode."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -24,6 +24,7 @@ class MatchScore:
     embedding_similarity: float
     matched_skills: list[str]
     reasons: list[str]
+    matches_preferences: bool = True
 
 
 def _embed_texts(texts: list[str]) -> list[list[float]]:
@@ -31,10 +32,7 @@ def _embed_texts(texts: list[str]) -> list[list[float]]:
     with _embedding_lock:
         if _embedding_model is None:
             _embedding_model = TextEmbedding(model_name=settings.matching_embedding_model)
-        return [
-            [float(value) for value in vector]
-            for vector in _embedding_model.embed(texts)
-        ]
+        return [[float(value) for value in vector] for vector in _embedding_model.embed(texts)]
 
 
 def _skill_key(skill: str) -> str:
@@ -91,12 +89,14 @@ def score_internships(
     postings: list[Internship],
     preferences: UserPreferences,
     embedder: Callable[[list[str]], list[list[float]]] = _embed_texts,
+    *,
+    strict_preferences: bool = False,
 ) -> list[MatchScore]:
     eligible = [
         posting
         for posting in postings
-        if _location_matches(posting, preferences)
-        and _stipend_matches(posting, preferences)
+        if not strict_preferences
+        or (_location_matches(posting, preferences) and _stipend_matches(posting, preferences))
     ]
     if not eligible:
         return []
@@ -107,28 +107,34 @@ def score_internships(
     if len(vectors) != len(eligible) + 1:
         raise ValueError("Embedding provider returned an unexpected vector count")
 
-    preferred_skills = list(
-        dict.fromkeys(skill for skill in preferences.skills if skill.strip())
-    )
+    preferred_skills = list(dict.fromkeys(skill for skill in preferences.skills if skill.strip()))
     preferred_keys = {_skill_key(skill) for skill in preferred_skills}
     total_weight = settings.matching_skill_weight + settings.matching_embedding_weight
     results: list[MatchScore] = []
 
     for index, posting in enumerate(eligible, start=1):
         posting_keys = {_skill_key(skill) for skill in posting.skills}
-        matched_skills = [
-            skill for skill in preferred_skills if _skill_key(skill) in posting_keys
-        ]
+        matched_skills = [skill for skill in preferred_skills if _skill_key(skill) in posting_keys]
         skill_overlap = (
             len({_skill_key(skill) for skill in matched_skills}) / len(preferred_keys)
             if preferred_keys
             else 0.0
         )
         embedding_similarity = _cosine_similarity(vectors[0], vectors[index])
-        score = 100 * (
-            settings.matching_skill_weight * skill_overlap
-            + settings.matching_embedding_weight * embedding_similarity
-        ) / total_weight
+        score = (
+            100
+            * (
+                settings.matching_skill_weight * skill_overlap
+                + settings.matching_embedding_weight * embedding_similarity
+            )
+            / total_weight
+        )
+
+        location_match = _location_matches(posting, preferences)
+        stipend_match = _stipend_matches(posting, preferences)
+        # Preferences contribute 20% of rank but never hide an otherwise valid internship.
+        if not strict_preferences:
+            score *= 0.8 + 0.1 * location_match + 0.1 * stipend_match
 
         if matched_skills:
             reasons = [
@@ -136,26 +142,25 @@ def score_internships(
                 f"skills: {', '.join(matched_skills)}."
             ]
         elif not posting.skills:
-            reasons = [
-                "No skills were extracted; this was not treated as a disqualifier."
-            ]
+            reasons = ["No skills were extracted; this was not treated as a disqualifier."]
         else:
             reasons = [
                 "No preferred skills appear in the extracted skills; role and description "
                 "similarity still contributes."
             ]
-        reasons.append(
-            "Role and description similarity: "
-            f"{round(embedding_similarity * 100)}%."
-        )
+        reasons.append(f"Role and description similarity: {round(embedding_similarity * 100)}%.")
         if posting.remote and preferences.open_to_remote:
             reasons.append("Remote work matches your preferences.")
         elif preferences.open_to_relocate:
             reasons.append("Your relocation preference allows this location.")
-        else:
+        elif location_match:
             reasons.append(f"Location matches your preference: {posting.location}.")
+        else:
+            reasons.append("Location is outside your saved preferences.")
         if not posting.stipend_disclosed or posting.stipend_inr_month is None:
-            reasons.append("Stipend is undisclosed and allowed by your preferences.")
+            reasons.append("Stipend is not stated.")
+        elif not stipend_match:
+            reasons.append("Stipend is below your saved minimum.")
         else:
             reasons.append(
                 f"Disclosed stipend meets your minimum of "
@@ -170,6 +175,7 @@ def score_internships(
                 embedding_similarity=round(embedding_similarity, 4),
                 matched_skills=matched_skills,
                 reasons=reasons,
+                matches_preferences=location_match and stipend_match,
             )
         )
 
