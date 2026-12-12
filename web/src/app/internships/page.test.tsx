@@ -1,31 +1,32 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  AgentDraft,
-  attachAgentDraft,
+  ApiError,
+  checkResume,
   createTrackerCardFromInternship,
-  EvidenceResponse,
-  generateAgentDraft,
-  getInternshipEvidence,
+  FitCheck,
+  flagRequirement,
   Internship,
   listResumes,
   listInternships,
   listTrackerCards,
   TrackerCard,
   updateInternshipAction,
+  writeShortNote,
 } from "@/lib/api";
 import InternshipsPage from "./page";
 import JobBrowser from "@/components/JobBrowser";
 
-vi.mock("@/lib/api", () => ({
-  attachAgentDraft: vi.fn(),
+vi.mock("@/lib/api", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  checkResume: vi.fn(),
   createTrackerCardFromInternship: vi.fn(),
-  generateAgentDraft: vi.fn(),
-  getInternshipEvidence: vi.fn(),
+  flagRequirement: vi.fn(),
   listResumes: vi.fn(),
   listInternships: vi.fn(),
   listTrackerCards: vi.fn(),
   updateInternshipAction: vi.fn(),
+  writeShortNote: vi.fn(),
 }));
 
 const posting: Internship = {
@@ -69,34 +70,13 @@ describe("InternshipsPage", () => {
   });
 
   beforeEach(() => {
-    vi.mocked(attachAgentDraft).mockReset();
+    vi.mocked(checkResume).mockReset();
+    vi.mocked(flagRequirement).mockReset();
+    vi.mocked(writeShortNote).mockReset();
     vi.mocked(createTrackerCardFromInternship).mockReset();
-    vi.mocked(generateAgentDraft).mockReset();
-    vi.mocked(getInternshipEvidence).mockReset();
     vi.mocked(listResumes).mockResolvedValue([]);
     vi.mocked(listInternships).mockResolvedValue([posting]);
     vi.mocked(listTrackerCards).mockResolvedValue([]);
-    vi.mocked(getInternshipEvidence).mockResolvedValue({
-      internship_id: posting.id,
-      resume_id: "resume-1",
-      strategy: "hybrid",
-      requirements: [
-        {
-          requirement: "Python service development",
-          posting_source_chunk_id: "posting-chunk-1",
-          evidence: [
-            {
-              source_chunk_id: "resume-chunk-1",
-              evidence_item_id: "evidence-1",
-              source: "Backend resume",
-              section_label: "Project: API",
-              text: "Built production APIs in Python.",
-              score: 0.87,
-            },
-          ],
-        },
-      ],
-    } satisfies EvidenceResponse);
     vi.mocked(updateInternshipAction).mockResolvedValue({
       saved: true,
       hidden: false,
@@ -145,7 +125,7 @@ describe("InternshipsPage", () => {
     render(<InternshipsPage />);
 
     fireEvent.click(await screen.findByRole("button", { name: /Open Software Engineering Intern/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "I applied externally" }));
+    fireEvent.click(await screen.findByRole("button", { name: "I applied" }));
 
     await waitFor(() => {
       expect(createTrackerCardFromInternship).toHaveBeenCalledWith(posting.id, "Applied");
@@ -153,112 +133,131 @@ describe("InternshipsPage", () => {
     expect(await screen.findByRole("button", { name: "In tracker: Applied" })).toBeDisabled();
   });
 
-  it("shows supporting resume evidence without internal citations", async () => {
-    render(<InternshipsPage />);
+  const fit: FitCheck = {
+    internship_id: "internship-1",
+    resume: { id: "resume-1", label: "Backend resume" },
+    resumes: [{ id: "resume-1", label: "Backend resume" }, { id: "resume-2", label: "General resume" }],
+    chosen_automatically: true,
+    score: 3.5,
+    summary: "Your resume covers part of what this posting asks for.",
+    breakdown: [{ label: "Required skills", detail: "1 of 2 covered" }],
+    requirements: [
+      { key: "k-python", label: "Python", tier: "required", status: "covered", support: "Built production APIs in Python." },
+      { key: "k-go", label: "Go", tier: "required", status: "missing", support: null },
+    ],
+    flagged: [],
+    suggestions: ["The posting asks for Go. If you have used it, add a bullet showing where. Add this only if you genuinely have it."],
+    disclaimer: "This is an estimate from the wording of the posting and your resume. It is not an ATS score and not a prediction of the result.",
+  };
 
+  async function openCheck() {
+    render(<InternshipsPage />);
     fireEvent.click(await screen.findByRole("button", { name: /Open Software Engineering Intern/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Check my resume" }));
+  }
 
-    expect(await screen.findByText("Requirement: Python service development")).toBeInTheDocument();
-    expect(screen.getByText("Built production APIs in Python.")).toBeInTheDocument();
-    expect(screen.queryByText(/Citation resume-chunk-1/)).not.toBeInTheDocument();
-    expect(getInternshipEvidence).toHaveBeenCalledWith("internship-1", "hybrid");
-  });
-
-  it("generates an editable draft and attaches only after explicit review", async () => {
-    const claim = {
-      requirement: "Python",
-      text: "Built production APIs in Python.",
-      source_chunk_ids: ["resume-chunk-1"],
-    };
-    const savedCard: TrackerCard = {
-      id: "card-draft",
-      internship_id: posting.id,
-      title: posting.title,
-      company: posting.company,
-      location: posting.location,
-      deadline: posting.deadline,
-      url: posting.url,
-      status: "Saved",
-      position: 0,
-      notes: null,
-      resume_id: null,
-      applied_at: null,
-      next_step_at: null,
-      fit_note_claims: null,
-      resume_emphasis: null,
-      draft_reviewed_at: null,
-      created_at: "2026-12-13T00:00:00Z",
-      updated_at: "2026-12-13T00:00:00Z",
-      allowed_transitions: ["Applied", "Withdrawn"],
-    };
-    const draft: AgentDraft = {
-      draft_id: "draft-1",
-      internship_id: posting.id,
-      resume_id: "resume-1",
-      fit_claims: [claim],
-      resume_emphasis: [claim],
-      evidence: [],
-      flagged_claims: [],
-      covered_requirements: ["Python"],
-      requirement_coverage: 1,
-      used_fallback: true,
-      fallback_reason: "LLM provider is disabled",
-      cache_hit: false,
-      steps: 0,
-      estimated_tokens: 0,
-    };
-    vi.mocked(listResumes).mockResolvedValue([
-      {
-        id: "resume-1",
-        label: "Reviewed resume",
-        parsed: { summary: "", education: [], skills: [], experience: [], projects: [], links: [] },
-        status: "reviewed",
-        parse_method: "rules",
-        created_at: "2026-12-13T00:00:00Z",
-        evidence_items: [],
-      },
-    ]);
-    vi.mocked(generateAgentDraft).mockResolvedValue(draft);
-    vi.mocked(createTrackerCardFromInternship).mockResolvedValue(savedCard);
-    vi.mocked(attachAgentDraft).mockResolvedValue({
-      ...savedCard,
-      fit_note_claims: [claim],
-      resume_emphasis: [claim],
-      draft_reviewed_at: "2026-12-13T00:00:00Z",
-    });
-
+  it("shows apply, save and applied actions in the detail panel", async () => {
     render(<InternshipsPage />);
     fireEvent.click(await screen.findByRole("button", { name: /Open Software Engineering Intern/ }));
-    fireEvent.change(
-      await screen.findByRole("combobox", { name: "Resume for Software Engineering Intern draft" }),
-      { target: { value: "resume-1" } },
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Draft fit note" }));
-
-    const fitClaim = await screen.findByRole("textbox", {
-      name: "Fit claim 1 for Software Engineering Intern",
-    });
-    expect(fitClaim).toHaveValue(claim.text);
-    expect(attachAgentDraft).not.toHaveBeenCalled();
-
-    fireEvent.change(fitClaim, { target: { value: "production APIs in Python." } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Save note to tracker" }),
-    );
-
-    await waitFor(() => {
-      expect(attachAgentDraft).toHaveBeenCalledWith("draft-1", {
-        tracker_card_id: "card-draft",
-        reviewed: true,
-        fit_claims: [{ ...claim, text: "production APIs in Python." }],
-        resume_emphasis: [claim],
-      });
-    });
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Note saved to your tracker card.",
-    );
+    const dialog = await screen.findByRole("dialog");
+    const apply = screen.getByRole("link", { name: "Apply on company site" });
+    expect(apply).toHaveAttribute("href", posting.url);
+    expect(apply).toHaveAttribute("target", "_blank");
+    expect(apply).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(screen.getByRole("button", { name: "I applied" })).toBeEnabled();
+    expect(dialog).toHaveTextContent("Nothing is sent from here");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateInternshipAction).toHaveBeenCalledWith("internship-1", { saved: true }));
+    expect(within(dialog).queryByRole("button", { name: /Relevant|Hide/ })).not.toBeInTheDocument();
   });
+
+  it("shows the fit score, the chosen resume, simple requirement rows and honest suggestions", async () => {
+    vi.mocked(checkResume).mockResolvedValue(fit);
+    await openCheck();
+
+    expect(await screen.findByLabelText("Fit 3.5 out of 5")).toBeInTheDocument();
+    expect(screen.getByText("Backend resume")).toBeInTheDocument();
+    expect(screen.getByText("Required skills")).toBeInTheDocument();
+    expect(screen.getByText("Covered")).toBeInTheDocument();
+    expect(screen.getByText("Missing")).toBeInTheDocument();
+    expect(screen.getByText(/Built production APIs in Python\./)).toBeInTheDocument();
+    expect(screen.getByText(/Add this only if you genuinely have it/)).toBeInTheDocument();
+    expect(screen.getByText(/not an ATS score/)).toBeInTheDocument();
+    expect(checkResume).toHaveBeenCalledWith("internship-1", undefined);
+    const text = screen.getByRole("dialog").textContent ?? "";
+    for (const developerWord of ["hybrid", "extractive", "chunk", "citation", "greenhouse"]) {
+      expect(text.toLowerCase()).not.toContain(developerWord);
+    }
+  });
+
+  it("lets the user change the resume and recomputes with that choice", async () => {
+    vi.mocked(checkResume).mockResolvedValue(fit);
+    await openCheck();
+    fireEvent.click(await screen.findByRole("button", { name: "change" }));
+    vi.mocked(checkResume).mockResolvedValue({ ...fit, resume: { id: "resume-2", label: "General resume" }, score: 1, chosen_automatically: false });
+    fireEvent.change(screen.getByRole("combobox", { name: "Resume to use" }), { target: { value: "resume-2" } });
+    await waitFor(() => expect(checkResume).toHaveBeenLastCalledWith("internship-1", "resume-2"));
+    expect(await screen.findByText("General resume")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Fit 1 out of 5")).toBeInTheDocument();
+  });
+
+  it("flags a requirement as wrong, shows the recomputed score and can restore it", async () => {
+    vi.mocked(checkResume).mockResolvedValue(fit);
+    vi.mocked(flagRequirement).mockResolvedValue({
+      ...fit,
+      score: 5,
+      requirements: [fit.requirements[0]],
+      flagged: [{ key: "k-go", label: "Go" }],
+    });
+    await openCheck();
+    fireEvent.click(await screen.findByRole("button", { name: "Not a real requirement: Go" }));
+    expect(await screen.findByLabelText("Fit 5 out of 5")).toBeInTheDocument();
+    expect(flagRequirement).toHaveBeenCalledWith("internship-1", "k-go", true, undefined);
+    expect(screen.getByText(/Removed from your score/)).toBeInTheDocument();
+    vi.mocked(flagRequirement).mockResolvedValue(fit);
+    fireEvent.click(screen.getByRole("button", { name: "Restore Go" }));
+    expect(await screen.findByLabelText("Fit 3.5 out of 5")).toBeInTheDocument();
+  });
+
+  it("explains that a resume is needed instead of showing an error", async () => {
+    vi.mocked(checkResume).mockRejectedValue(new ApiError(409, "Upload a resume to check how well it fits."));
+    await openCheck();
+    expect(await screen.findByText(/Upload a resume to see how well it fits/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Upload a resume" })).toHaveAttribute("href", "/resumes");
+  });
+
+  it("shows no score when the posting lists nothing to measure", async () => {
+    vi.mocked(checkResume).mockResolvedValue({ ...fit, score: null, requirements: [], breakdown: [], suggestions: [], summary: "We could not find specific requirements in this posting, so there is nothing to score." });
+    await openCheck();
+    expect(await screen.findByText("Not enough detail to score")).toBeInTheDocument();
+    expect(screen.queryByText(/out of 5/)).not.toBeInTheDocument();
+  });
+
+  it("writes an editable short note with one click, no approval, and copies it", async () => {
+    vi.mocked(checkResume).mockResolvedValue(fit);
+    vi.mocked(writeShortNote).mockResolvedValue({ note: "Hello,\n\n- Built production APIs in Python.", message: "AI writing is not available right now, so this note was put together from lines in your resume.", cache_hit: false });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await openCheck();
+    fireEvent.click(await screen.findByRole("button", { name: "Write a short note" }));
+    const box = await screen.findByRole("textbox", { name: "Short note" });
+    expect(box).toHaveValue("Hello,\n\n- Built production APIs in Python.");
+    expect(screen.getByText(/AI writing is not available right now/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /review|approve|attach|save note/i })).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "My edited note" } });
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("My edited note"));
+    expect(await screen.findByText("Copied")).toBeInTheDocument();
+  });
+
+  it("tells the user plainly when the note cannot be written", async () => {
+    vi.mocked(checkResume).mockResolvedValue(fit);
+    vi.mocked(writeShortNote).mockRejectedValue(new ApiError(429, "slow down", 20));
+    await openCheck();
+    fireEvent.click(await screen.findByRole("button", { name: "Write a short note" }));
+    expect(await screen.findByText(/Try again in 20 seconds/)).toBeInTheDocument();
+  });
+
   it("filters search, role, location, stipend, remote and saved, then restores results", async () => {
     vi.mocked(listInternships).mockResolvedValue([
       { ...posting, saved: true, remote: true },

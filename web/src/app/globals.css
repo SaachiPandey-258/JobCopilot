@@ -162,3 +162,54 @@ body, .site, .page-content { background: #fff; color: #181818; }
   .search-row .primary-button { padding: 0 16px; }
   .applications-summary { gap: 16px; }
 }
+
+/* R2 · Job detail and "Check my resume". Neutral: no colour except the primary action. */
+.job-detail h2 { margin: 24px 0 6px; }
+.detail-company { font-size: 15px; margin: 0; }
+.detail-facts { font-size: 13px; color: #666; margin: 6px 0 20px; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.apply-link { display: inline-block; background: var(--accent); color: #fff; padding: 11px 20px; border-radius: 4px; font-weight: 600; font-size: 15px; text-decoration: none; }
+.page-content a.apply-link { color: #fff; }
+.apply-link:hover { background: #1e40af; }
+.detail-help { font-size: 12px; color: #666; margin: 10px 0 0; }
+.detail-description.clamped { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.detail-description { margin: 24px 0 8px; }
+.text-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.text-button:disabled { cursor: default; }
+.text-link { text-decoration: underline; text-underline-offset: 3px; }
+.detail-check { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.fit-panel { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px; }
+.fit-panel h3 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+.fit-panel h4 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #666; margin: 22px 0 8px; }
+.fit-using { color: #444; margin: 0 0 6px; }
+.fit-change { display: grid; gap: 6px; font-size: 12px; color: #555; margin: 8px 0 12px; max-width: 360px; }
+.fit-change select { height: 40px; border: 1px solid #ccc; border-radius: 5px; padding: 0 10px; background: #fff; font-size: 14px; }
+.fit-score { margin: 18px 0 6px; }
+.fit-score-value { margin: 0; line-height: 1; }
+.fit-score-value strong { font-size: 44px; font-weight: 600; letter-spacing: -1.5px; }
+.fit-score-value span { font-size: 18px; color: #666; }
+.fit-score-none { margin: 0; font-size: 18px; font-weight: 600; }
+.fit-summary { margin: 8px 0 0; color: #444; }
+.fit-breakdown { margin: 14px 0 0; display: grid; gap: 4px; max-width: 420px; }
+.fit-breakdown div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid #eee; padding: 6px 0; }
+.fit-breakdown dt { color: #555; }
+.fit-breakdown dd { margin: 0; font-weight: 600; }
+.fit-rows, .fit-suggestions { list-style: none; margin: 0; padding: 0; }
+.fit-rows li { display: grid; grid-template-columns: 84px 1fr auto; gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid #eee; }
+.fit-status { font-size: 12px; font-weight: 600; color: #181818; }
+.fit-status.covered::before { content: "✓ "; }
+.fit-status.missing { color: #777; }
+.fit-status.missing::before { content: "✕ "; }
+.fit-label { font-weight: 600; overflow-wrap: anywhere; }
+.fit-support { display: block; font-weight: 400; color: #555; margin-top: 3px; }
+.fit-flag { font-size: 12px; color: #777; white-space: nowrap; }
+.fit-removed { font-size: 12px; color: #666; margin: 12px 0 0; }
+.fit-suggestions li { padding: 8px 0; border-bottom: 1px solid #eee; line-height: 1.5; }
+.fit-disclaimer { font-size: 12px; color: #666; margin: 18px 0 0; }
+.fit-error { color: #181818; border-left: 3px solid #181818; padding-left: 10px; margin: 10px 0; }
+.fit-note { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.fit-note textarea { width: 100%; border: 1px solid #bbb; border-radius: 5px; padding: 12px; font: inherit; line-height: 1.55; resize: vertical; background: #fff; }
+.fit-note-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.fit-note-message { color: #444; margin: 0 0 10px; }
+@media (max-width: 480px) { .fit-rows li { grid-template-columns: 1fr; gap: 4px; } .job-detail { padding: 20px; } }
+.fit-more { display: block; margin-top: 10px; font-size: 13px; }

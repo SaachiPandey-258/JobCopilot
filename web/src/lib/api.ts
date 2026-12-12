@@ -154,6 +154,39 @@ export interface AgentDraft {
   estimated_tokens: number;
 }
 
+export interface FitRequirement {
+  key: string;
+  label: string;
+  tier: "required" | "preferred" | "eligibility";
+  status: "covered" | "missing";
+  support: string | null;
+}
+
+export interface FitResumeOption {
+  id: string;
+  label: string;
+}
+
+export interface FitCheck {
+  internship_id: string;
+  resume: FitResumeOption;
+  resumes: FitResumeOption[];
+  chosen_automatically: boolean;
+  score: number | null;
+  summary: string;
+  breakdown: { label: string; detail: string }[];
+  requirements: FitRequirement[];
+  flagged: { key: string; label: string }[];
+  suggestions: string[];
+  disclaimer: string;
+}
+
+export interface FitNote {
+  note: string;
+  message: string | null;
+  cache_hit: boolean;
+}
+
 export type TrackerStatus =
   | "Saved"
   | "Applied"
@@ -434,6 +467,37 @@ export async function attachAgentDraft(
       body: JSON.stringify(payload),
     },
   );
+}
+
+export async function checkResume(internshipId: string, resumeId?: string): Promise<FitCheck> {
+  return request<FitCheck>("/fit/check", {
+    method: "POST",
+    body: JSON.stringify({ internship_id: internshipId, ...(resumeId ? { resume_id: resumeId } : {}) }),
+  });
+}
+
+export async function flagRequirement(
+  internshipId: string,
+  requirementKey: string,
+  wrong: boolean,
+  resumeId?: string,
+): Promise<FitCheck> {
+  return request<FitCheck>("/fit/feedback", {
+    method: "POST",
+    body: JSON.stringify({
+      internship_id: internshipId,
+      requirement_key: requirementKey,
+      wrong,
+      ...(resumeId ? { resume_id: resumeId } : {}),
+    }),
+  });
+}
+
+export async function writeShortNote(internshipId: string, resumeId?: string): Promise<FitNote> {
+  return request<FitNote>("/fit/note", {
+    method: "POST",
+    body: JSON.stringify({ internship_id: internshipId, ...(resumeId ? { resume_id: resumeId } : {}) }),
+  });
 }
 
 export async function updateInternshipAction(
