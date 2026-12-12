@@ -14,7 +14,18 @@ Open `m4_postings_labelling.csv` and fill these columns for each row:
 
 Do not convert USD stipends or infer INR values. Do not fill location, title, or company if the source text does not contain them. Keep free-text fields concise.
 
-After labelling, run the extraction harness against this file and record accuracy in `eval/REPORT.md` if accuracy tooling is added in a later step.
+After labelling, run the M4 accuracy and skill evaluation scripts and record results in
+`eval/M4_REPORT.md`.
+
+The current full-text skill mismatch and fixed-split report can be regenerated offline with:
+
+```bash
+cd api
+.venv/bin/python ../eval/evaluate_m4_skills.py
+```
+
+The script uses rows 001–013 as training and 014–026 as held-out, and does not make live
+HTTP or LLM calls.
 
 ## Live blind sample
 

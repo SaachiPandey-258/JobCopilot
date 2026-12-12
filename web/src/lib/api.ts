@@ -98,6 +98,30 @@ export interface Internship {
   tracker_status: TrackerStatus | null;
 }
 
+export type RetrievalStrategy = "keyword" | "dense" | "hybrid";
+
+export interface EvidenceHit {
+  source_chunk_id: string;
+  evidence_item_id: string | null;
+  source: string;
+  section_label: string;
+  text: string;
+  score: number;
+}
+
+export interface RequirementEvidence {
+  requirement: string;
+  posting_source_chunk_id: string | null;
+  evidence: EvidenceHit[];
+}
+
+export interface EvidenceResponse {
+  internship_id: string;
+  resume_id: string;
+  strategy: RetrievalStrategy;
+  requirements: RequirementEvidence[];
+}
+
 export type TrackerStatus =
   | "Saved"
   | "Applied"
@@ -328,6 +352,16 @@ export async function listInternships(options: {
   const queryString = query.toString();
   const suffix = queryString ? `?${queryString}` : "";
   return request<Internship[]>(`/internships${suffix}`, { method: "GET" });
+}
+
+export async function getInternshipEvidence(
+  internshipId: string,
+  strategy: RetrievalStrategy = "hybrid",
+): Promise<EvidenceResponse> {
+  return request<EvidenceResponse>("/retrieval/evidence", {
+    method: "POST",
+    body: JSON.stringify({ internship_id: internshipId, strategy }),
+  });
 }
 
 export async function updateInternshipAction(

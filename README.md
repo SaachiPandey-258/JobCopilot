@@ -31,6 +31,18 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECISIONS.md](docs/DE
    - API readiness: `curl http://localhost:8000/health/ready` → `{"status":"ok","database":"ok"}`
    - Web app: open `http://localhost:3000`
 
+## One-Click Start (macOS)
+
+Install Homebrew once if it is not already available, then double-click `start.command`.
+The launcher installs missing uv/Python/Node/PostgreSQL dependencies, creates
+`.env` from `.env.example` only when needed, installs API and Web packages, starts
+PostgreSQL 16 with pgvector, applies database migrations, and opens the app at
+`http://localhost:3000`. It never overwrites an existing `.env`.
+
+The API and Web run in the Terminal window opened by Finder. Press Ctrl+C in that window
+to stop them; PostgreSQL remains running as a Homebrew service and the database volume
+is preserved. To stop PostgreSQL too, run `brew services stop postgresql@16`.
+
 ## Local Development & Checks
 
 ### API (`api/`)
@@ -100,6 +112,38 @@ with `MATCHING_EMBEDDING_MODEL`. FastEmbed downloads model weights on first use 
 inference locally. Tests inject deterministic vectors; they do not call live HTTP or download a
 model. Save, hide, and relevance feedback are stored per user; the feed has saved-only and
 include-hidden filters.
+
+## M7 Retrieval and Evaluation
+
+The internship feed can retrieve extractive resume evidence for each extracted posting
+requirement using keyword, dense, or hybrid ranking. Resume indexing uses only reviewed
+evidence items and local embeddings; results cite the source chunk and section. No resume text
+is sent to a hosted LLM for this feature.
+
+To export your feed thumbs-up/down labels, generate a private evidence-labeling CSV, and
+evaluate recorded rankings (run from the repository root):
+
+```bash
+cd api
+.venv/bin/python scripts/export_m7_feed_labels.py --user-id <your-user-id>
+.venv/bin/python scripts/create_m7_evidence_labels.py --user-id <your-user-id>
+```
+
+In `eval/private/m7_evidence_labels.csv`, label each candidate's `relevance` from `0` (not
+supporting) to `3` (strong support). Keep that file private; it contains resume text. Then
+generate strategy rankings and the report:
+
+```bash
+cd api
+.venv/bin/python scripts/run_m7_retrieval.py --labels ../eval/private/m7_evidence_labels.csv
+cd ..
+api/.venv/bin/python eval/evaluate_retrieval.py
+```
+
+The report separates train and held-out metrics and warns when either split has fewer than 10
+queries or 10 relevant judgments. Feed feedback is grouped into a small number of preference
+queries, so it may be useful for labels but is not by itself enough to establish retrieval
+quality.
 
 ## Documentation
 - [docs/PROGRESS.md](docs/PROGRESS.md) — Milestone checklist

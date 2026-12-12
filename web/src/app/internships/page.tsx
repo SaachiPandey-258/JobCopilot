@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   createTrackerCardFromInternship,
+  EvidenceResponse,
+  getInternshipEvidence,
   Internship,
   listInternships,
+  RetrievalStrategy,
   updateInternshipAction,
 } from "@/lib/api";
 
@@ -15,6 +18,11 @@ export default function InternshipsPage() {
   const [savedOnly, setSavedOnly] = useState(false);
   const [includeHidden, setIncludeHidden] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [evidenceByPosting, setEvidenceByPosting] = useState<Record<string, EvidenceResponse>>(
+    {},
+  );
+  const [evidenceLoadingId, setEvidenceLoadingId] = useState<string | null>(null);
+  const [retrievalStrategy, setRetrievalStrategy] = useState<RetrievalStrategy>("hybrid");
 
   const loadPostings = useCallback(() => {
     setError("");
@@ -83,11 +91,24 @@ export default function InternshipsPage() {
     }
   }
 
+  async function loadEvidence(posting: Internship) {
+    setEvidenceLoadingId(posting.id);
+    setError("");
+    try {
+      const evidence = await getInternshipEvidence(posting.id, retrievalStrategy);
+      setEvidenceByPosting((current) => ({ ...current, [posting.id]: evidence }));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setEvidenceLoadingId(null);
+    }
+  }
+
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold text-indigo-600">M5 · Personalized matches</p>
+          <p className="text-sm font-semibold text-indigo-600">M7 · Grounded fit evidence</p>
           <h1 className="text-2xl font-bold text-slate-900">Internships</h1>
         </div>
         <Link href="/app" className="text-sm font-medium text-slate-700 hover:text-indigo-600">
@@ -114,6 +135,22 @@ export default function InternshipsPage() {
             onChange={(event) => setIncludeHidden(event.target.checked)}
           />
           Include hidden
+        </label>
+        <label className="flex items-center gap-2">
+          Retrieval
+          <select
+            aria-label="Evidence retrieval strategy"
+            value={retrievalStrategy}
+            onChange={(event) => {
+              setRetrievalStrategy(event.target.value as RetrievalStrategy);
+              setEvidenceByPosting({});
+            }}
+            className="rounded border border-slate-300 px-2 py-1"
+          >
+            <option value="hybrid">Hybrid</option>
+            <option value="keyword">Keyword</option>
+            <option value="dense">Dense</option>
+          </select>
         </label>
       </div>
       {postings.length === 0 && !error && (
@@ -217,7 +254,57 @@ export default function InternshipsPage() {
               >
                 Not relevant
               </button>
+              <button
+                type="button"
+                disabled={evidenceLoadingId === posting.id}
+                onClick={() => loadEvidence(posting)}
+                className="rounded-md border border-indigo-300 px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {evidenceLoadingId === posting.id ? "Finding evidence..." : "Show resume evidence"}
+              </button>
             </div>
+            {evidenceByPosting[posting.id] && (
+              <section
+                aria-label={`Resume evidence for ${posting.title}`}
+                className="mt-4 rounded-lg bg-indigo-50 p-4"
+              >
+                <h3 className="font-medium text-slate-900">
+                  Extractive evidence · {evidenceByPosting[posting.id].strategy}
+                </h3>
+                {evidenceByPosting[posting.id].requirements.length === 0 && (
+                  <p className="mt-2 text-sm text-slate-600">
+                    No extracted requirements or skills are available for this posting.
+                  </p>
+                )}
+                <ul className="mt-2 space-y-3">
+                  {evidenceByPosting[posting.id].requirements.map((item, index) => (
+                    <li key={`${item.requirement}-${index}`} className="text-sm text-slate-700">
+                      <p className="font-medium">Requirement: {item.requirement}</p>
+                      {item.posting_source_chunk_id && (
+                        <p className="text-xs text-slate-500">
+                          Posting citation: {item.posting_source_chunk_id}
+                        </p>
+                      )}
+                      {item.evidence.length === 0 ? (
+                        <p className="mt-1 text-slate-500">No supporting resume evidence found.</p>
+                      ) : (
+                        <ul className="mt-1 list-disc space-y-2 pl-5">
+                          {item.evidence.map((hit) => (
+                            <li key={hit.source_chunk_id}>
+                              <p>{hit.text}</p>
+                              <p className="text-xs text-slate-500">
+                                {hit.source} · {hit.section_label} · Score {hit.score.toFixed(3)} ·
+                                Citation {hit.source_chunk_id}
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <p className="mt-2 text-xs text-slate-500">
               Marking applied only updates your tracker; it does not submit an application.
             </p>

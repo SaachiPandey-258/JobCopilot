@@ -33,7 +33,13 @@ This document tracks JobCopilot's security posture, threat model, and controls a
 - **M4/M6 (Ingestion & URLs):** Strict HTTPS-only exact-host SSRF allowlist for Greenhouse and Lever ATS APIs; redirects are disabled and user-supplied URLs are never fetched server-side.
 - **M4 (Job Descriptions):** Job text is delimited as `<UNTRUSTED_JOB_DESCRIPTION>` in every external LLM prompt, and the LLM is called only when rules leave required fields empty.
 - **M4 (Stipends):** Only explicit INR/month values are disclosed. USD, GBP, EUR, and other currencies are not converted and are currently treated as undisclosed.
-- **M7/M8 (LLM & Agent):** Job descriptions and resumes delimited as untrusted data; PII redaction before external LLM calls; grounding verifier on agent outputs; prompt-injection test suite.
+- **M8 (LLM & Agent):** Job descriptions and resumes delimited as untrusted data; PII redaction before external LLM calls; grounding verifier on agent outputs; prompt-injection test suite.
+
+### M7 Retrieval Controls
+- Resume evidence is indexed only from reviewed evidence items, with authenticated user and resume IDs applied to every resume retrieval query.
+- Embeddings are generated locally; M7 evidence retrieval does not send resume content to a hosted LLM or embedding provider.
+- Evidence responses include source chunk IDs and section labels, and Web renders returned text as React text rather than HTML.
+- The evidence endpoint is a CSRF-protected mutation-style `POST`; feed labels and resume evidence-label CSVs are written only under ignored `eval/private/`. Tests use local data and mocked embeddings, not live HTTP or model downloads.
 
 ## 3. Known Scope Limitations
 - **No email sending:** Email verification and password reset are intentionally out of scope for this build (documented in `DECISIONS.md` in M1).

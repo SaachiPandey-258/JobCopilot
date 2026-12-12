@@ -48,10 +48,25 @@
 - [x] Computed owner-labelled M4 accuracy: stipend 100%, duration 100%, deadline 100%, skills micro-F1 45.0%.
 - [x] Pushed owner-labelled accuracy commit `93873bc1500085ffe309fa0e90aacec6095e6efb`; GitHub Actions API, web, and e2e confirmed green.
 
-### M4 follow-ups deferred into M5
-- [ ] Produce the per-row skill mismatch report and rerun evaluation on the fixed train/held-out split.
-- [ ] Complete and verify LLM retry/backoff, configurable model selection, and provider fallback before M7.
-- [ ] Rerun and report rules-only versus LLM accuracy once a provider returns stable, valid responses.
+### M4 follow-ups completed before M7
+- [x] Generated `eval/m4_skill_mismatch_report.md` and JSON from the 26 recorded full-text postings, with naming, vocabulary-gap, genuine-miss, and false-positive categories.
+- [x] Made one vocabulary/alias improvement pass using rows 001–013 only; did not tune on rows 014–026.
+- [x] Reported train F1 53.1% → 64.6% and held-out F1 61.9% → 64.1%. Rows 004 and 021 have identical posting bodies across the split, so held-out results are contaminated and not an independent generalization estimate.
+- [x] Added configurable LLM model names, bounded retry with exponential backoff and jitter for 429/503, inter-call delay, Gemini model fallback followed by Groq when configured, and success-only content-hash caching.
+- [x] Added recorded-response tests for retry, fallback, invalid structured output, per-user cache isolation, and cache hits.
+- [x] Added `eval/evaluate_m4_llm.py`; its score denominator includes successful calls only, reports per-row status/success rate, and persists successful outputs by content hash. No hosted LLM evaluation was run during this task, so there is no valid M4 LLM accuracy score.
+
+## M7 (in progress)
+- [x] Confirmed `AGENTS.md` is absent from both the worktree and `HEAD`; proceeding with the explicit M7 scope and existing security decisions.
+- [x] Added section-labeled chunks for postings and reviewed resume evidence, local FastEmbed embeddings, Postgres full-text/dense/hybrid RRF ranking, and SQLite-backed unit-test coverage.
+- [x] Added the CSRF-protected evidence API; resume retrieval is restricted to the signed-in user's reviewed resume, and each result includes source chunk IDs, section labels, and scores.
+- [x] Added Web controls and extractive evidence display; no resume text is sent to a hosted LLM.
+- [x] Added feed-feedback export, private evidence-label CSV generation, recorded ranking generation, and Hit@k/MRR/nDCG evaluation with train/held-out splits.
+- [x] Generated the initial M7 evaluation report. It contains zero judgments and zero queries, so no retrieval-quality conclusion is possible yet.
+- [x] Added ranking-metric and invalid-label tests; API tests also cover CSRF, user isolation, strategy selection, and source citations.
+- [x] Applied and verified migration `0009` against local PostgreSQL 16/pgvector; smoke-tested FTS, dense-vector, and hybrid queries against PostgreSQL.
+- [x] `make check` passes: Ruff, strict mypy, 103 API tests, Web lint/typecheck, 9 Vitest tests, and production build. `make e2e` passes all 3 Playwright tests.
+- [ ] Run the final checks on the commit, push it, confirm GitHub Actions API/Web/e2e are green, and only then create/push `m7-done`.
 
 ## M5 (in progress)
 - [x] Recorded the three M4 follow-ups above; they do not block M5.

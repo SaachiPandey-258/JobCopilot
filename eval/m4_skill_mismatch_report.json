@@ -1,0 +1,1143 @@
+{
+  "dataset": "eval/m4_postings_labelled_live.csv and its full_text_file values",
+  "train_rows": "001-013",
+  "held_out_rows": "014-026",
+  "labelled_rows": 26,
+  "categories": {
+    "false positive": 61,
+    "genuine miss": 6,
+    "naming": 16,
+    "vocabulary gap": 24
+  },
+  "baseline_metrics_before_train_only_pass": {
+    "train_001_013": {
+      "tp": 30,
+      "fp": 29,
+      "fn": 24,
+      "precision": 0.5084745762711864,
+      "recall": 0.5555555555555556,
+      "f1": 0.5309734513274337
+    },
+    "held_out_014_026": {
+      "tp": 39,
+      "fp": 29,
+      "fn": 19,
+      "precision": 0.5735294117647058,
+      "recall": 0.6724137931034483,
+      "f1": 0.6190476190476191
+    }
+  },
+  "metrics": {
+    "train_001_013": {
+      "tp": 41,
+      "fp": 32,
+      "fn": 13,
+      "precision": 0.5616438356164384,
+      "recall": 0.7592592592592593,
+      "f1": 0.6456692913385828
+    },
+    "held_out_014_026": {
+      "tp": 41,
+      "fp": 29,
+      "fn": 17,
+      "precision": 0.5857142857142857,
+      "recall": 0.7068965517241379,
+      "f1": 0.640625
+    }
+  },
+  "split_caveat": "Rows 004 and 021 have identical posting bodies but fall in different splits; held-out results are contaminated by this duplicate and are not an independent generalization estimate.",
+  "rows": [
+    {
+      "posting_id": "001-6272366004",
+      "company": "CloudSEK",
+      "title": "Customer Threat Advisor - Intern (Offensive)",
+      "split": "train_001_013",
+      "expected": [
+        "AWS",
+        "Android",
+        "Azure",
+        "Burp Suite",
+        "GCP",
+        "Go",
+        "Metasploit",
+        "Nmap",
+        "OSCP",
+        "Penetration Testing",
+        "PowerShell",
+        "Python",
+        "Red Teaming",
+        "iOS"
+      ],
+      "predicted": [
+        "AWS",
+        "Android",
+        "Burp Suite",
+        "Communication",
+        "Cybersecurity",
+        "Go",
+        "Google Cloud Platform",
+        "Machine Learning",
+        "Metasploit",
+        "Microsoft Azure",
+        "Nmap",
+        "OSCP",
+        "Penetration Testing",
+        "PowerShell",
+        "Product Management",
+        "Python",
+        "Red Teaming",
+        "Technical Writing",
+        "Threat Intelligence",
+        "iOS"
+      ],
+      "issues": [
+        {
+          "category": "naming",
+          "expected": "GCP",
+          "predicted": "Google Cloud Platform"
+        },
+        {
+          "category": "naming",
+          "expected": "Azure",
+          "predicted": "Microsoft Azure"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Cybersecurity"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Machine Learning"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Product Management"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Technical Writing"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Threat Intelligence"
+        }
+      ]
+    },
+    {
+      "posting_id": "002-6272361004",
+      "company": "CloudSEK",
+      "title": "Product Specialist - Intern",
+      "split": "train_001_013",
+      "expected": [
+        "Cybersecurity",
+        "Prompt Engineering"
+      ],
+      "predicted": [
+        "Communication",
+        "Cybersecurity",
+        "Machine Learning",
+        "Prompt Engineering",
+        "Technical Writing"
+      ],
+      "issues": [
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Machine Learning"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Technical Writing"
+        }
+      ]
+    },
+    {
+      "posting_id": "003-6115382004",
+      "company": "CloudSEK",
+      "title": "Security Consultant Intern",
+      "split": "train_001_013",
+      "expected": [
+        "Cybersecurity",
+        "OSINT",
+        "Penetration Testing",
+        "Threat Intelligence"
+      ],
+      "predicted": [
+        "Communication",
+        "Cybersecurity",
+        "Machine Learning",
+        "Market Research",
+        "OSINT",
+        "Product Strategy",
+        "Technical Writing",
+        "Threat Intelligence",
+        "Vulnerability Assessment"
+      ],
+      "issues": [
+        {
+          "category": "genuine miss",
+          "expected": "Penetration Testing",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Machine Learning"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Market Research"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Product Strategy"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Technical Writing"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Vulnerability Assessment"
+        }
+      ]
+    },
+    {
+      "posting_id": "004-bc1c17bc-86ac-4f00-a1e3-0eb85aae4fdc",
+      "company": "Drivetrain",
+      "title": "Engineering Intern \u2013 Gen AI for FP&A Platform",
+      "split": "train_001_013",
+      "expected": [
+        "Agentic AI",
+        "Data Structures and Algorithms",
+        "Generative AI",
+        "LLM",
+        "RAG",
+        "System Design"
+      ],
+      "predicted": [
+        "Agentic AI",
+        "Communication",
+        "Data Structures & Algorithms",
+        "Generative AI",
+        "Large Language Models",
+        "Machine Learning",
+        "RAG",
+        "System Design"
+      ],
+      "issues": [
+        {
+          "category": "naming",
+          "expected": "Data Structures and Algorithms",
+          "predicted": "Data Structures & Algorithms"
+        },
+        {
+          "category": "naming",
+          "expected": "LLM",
+          "predicted": "Large Language Models"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Machine Learning"
+        }
+      ]
+    },
+    {
+      "posting_id": "005-edb8a8f7-16ac-4177-bf2e-99c36ab47d5f",
+      "company": "Drivetrain",
+      "title": "Quality Assurance Engineering (QAE) - Intern",
+      "split": "train_001_013",
+      "expected": [
+        "Manual Testing",
+        "Software Testing",
+        "Test Automation"
+      ],
+      "predicted": [
+        "KPI Tracking",
+        "Manual Testing",
+        "Software Testing",
+        "Test Automation"
+      ],
+      "issues": [
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "KPI Tracking"
+        }
+      ]
+    },
+    {
+      "posting_id": "006-213870db-ddfd-4519-9a57-54691d89cca5",
+      "company": "FamPay",
+      "title": "People Operations Intern",
+      "split": "train_001_013",
+      "expected": [],
+      "predicted": [
+        "Next.js"
+      ],
+      "issues": [
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Next.js"
+        }
+      ]
+    },
+    {
+      "posting_id": "007-bbbbbfd2-1855-4991-82d5-84ef57607c24",
+      "company": "FamPay",
+      "title": "Security Engineer Intern",
+      "split": "train_001_013",
+      "expected": [
+        "Application Security"
+      ],
+      "predicted": [
+        "Application Security"
+      ],
+      "issues": []
+    },
+    {
+      "posting_id": "008-8205550003",
+      "company": "Globalization Partners",
+      "title": "Software Engineering Intern (6-Month Placement: January \u2013 June 2027)",
+      "split": "train_001_013",
+      "expected": [],
+      "predicted": [
+        "Next.js"
+      ],
+      "issues": [
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Next.js"
+        }
+      ]
+    },
+    {
+      "posting_id": "009-5049076101",
+      "company": "Groww",
+      "title": "Content - Intern",
+      "split": "train_001_013",
+      "expected": [
+        "Content Creation",
+        "Kannada",
+        "Malayalam",
+        "SEO",
+        "Social Media Management",
+        "Tamil",
+        "Telugu"
+      ],
+      "predicted": [
+        "Communication",
+        "SEO"
+      ],
+      "issues": [
+        {
+          "category": "vocabulary gap",
+          "expected": "Content Creation",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Kannada",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Malayalam",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Social Media Management",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Tamil",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Telugu",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        }
+      ]
+    },
+    {
+      "posting_id": "010-8281055",
+      "company": "HackerRank",
+      "title": "AI Researcher Intern",
+      "split": "train_001_013",
+      "expected": [
+        "Deep Learning",
+        "JAX",
+        "Knowledge Distillation",
+        "Linear Algebra",
+        "LoRA",
+        "Machine Learning",
+        "PEFT",
+        "Probability",
+        "PyTorch",
+        "Statistics"
+      ],
+      "predicted": [
+        "A/B Testing",
+        "Agentic AI",
+        "Data Structures & Algorithms",
+        "Deep Learning",
+        "Hugging Face",
+        "JAX",
+        "Linear",
+        "Machine Learning",
+        "Model Evaluation",
+        "Next.js",
+        "PyTorch",
+        "Statistical Modeling"
+      ],
+      "issues": [
+        {
+          "category": "naming",
+          "expected": "Statistics",
+          "predicted": "Statistical Modeling"
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Knowledge Distillation",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Linear Algebra",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "LoRA",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "PEFT",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Probability",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "A/B Testing"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Agentic AI"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Data Structures & Algorithms"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Hugging Face"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Linear"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Model Evaluation"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Next.js"
+        }
+      ]
+    },
+    {
+      "posting_id": "011-bef12ecf-8d42-4c51-89a4-08ece9f3d82f",
+      "company": "HighLevel",
+      "title": "Customer Support Apprentice",
+      "split": "train_001_013",
+      "expected": [],
+      "predicted": [
+        "Microservices"
+      ],
+      "issues": [
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Microservices"
+        }
+      ]
+    },
+    {
+      "posting_id": "012-5469564008",
+      "company": "Karya",
+      "title": "Research Engineering Intern, AI Evaluations",
+      "split": "train_001_013",
+      "expected": [
+        "LLM",
+        "Machine Learning",
+        "NLP",
+        "Pandas",
+        "Probability",
+        "Python",
+        "Statistics"
+      ],
+      "predicted": [
+        "Android",
+        "Large Language Models",
+        "Machine Learning",
+        "Natural Language Processing",
+        "Pandas",
+        "Python",
+        "Statistical Modeling"
+      ],
+      "issues": [
+        {
+          "category": "naming",
+          "expected": "LLM",
+          "predicted": "Large Language Models"
+        },
+        {
+          "category": "naming",
+          "expected": "NLP",
+          "predicted": "Natural Language Processing"
+        },
+        {
+          "category": "naming",
+          "expected": "Statistics",
+          "predicted": "Statistical Modeling"
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Probability",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Android"
+        }
+      ]
+    },
+    {
+      "posting_id": "013-c07a755d-b087-4737-b853-2d5b8e17800b",
+      "company": "Mactores",
+      "title": "HR Recruitment (Intern)",
+      "split": "train_001_013",
+      "expected": [],
+      "predicted": [
+        "AWS",
+        "REST APIs"
+      ],
+      "issues": [
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "AWS"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "REST APIs"
+        }
+      ]
+    },
+    {
+      "posting_id": "014-e712a6b3-4227-471e-83b2-6d5698197372",
+      "company": "Mactores",
+      "title": "Sales Operations (Intern)",
+      "split": "held_out_014_026",
+      "expected": [
+        "CRM",
+        "HubSpot"
+      ],
+      "predicted": [
+        "AWS",
+        "CRM",
+        "HubSpot",
+        "REST APIs"
+      ],
+      "issues": [
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "AWS"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "REST APIs"
+        }
+      ]
+    },
+    {
+      "posting_id": "015-4699e2bb-8067-46dd-8be7-e8f94e5b476c",
+      "company": "Meesho",
+      "title": "Trainee - Recruitment Coordinator",
+      "split": "held_out_014_026",
+      "expected": [
+        "Reporting",
+        "Talent Acquisition"
+      ],
+      "predicted": [
+        "Communication",
+        "KPI Tracking"
+      ],
+      "issues": [
+        {
+          "category": "vocabulary gap",
+          "expected": "Reporting",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Talent Acquisition",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "KPI Tracking"
+        }
+      ]
+    },
+    {
+      "posting_id": "016-78b7b003-6c37-4e49-a110-5f54d9e9bddf",
+      "company": "Sprinto",
+      "title": "Finance Intern - Remote",
+      "split": "held_out_014_026",
+      "expected": [],
+      "predicted": [],
+      "issues": []
+    },
+    {
+      "posting_id": "017-856517f8-cc53-4d48-a5aa-137734e61489",
+      "company": "Sprinto",
+      "title": "Revenue & Operations Intern",
+      "split": "held_out_014_026",
+      "expected": [
+        "Data Analysis",
+        "Revenue Operations"
+      ],
+      "predicted": [
+        "Operating Systems"
+      ],
+      "issues": [
+        {
+          "category": "genuine miss",
+          "expected": "Data Analysis",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Revenue Operations",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Operating Systems"
+        }
+      ]
+    },
+    {
+      "posting_id": "018-5126892008",
+      "company": "TrueFoundry",
+      "title": "Backend Interns",
+      "split": "held_out_014_026",
+      "expected": [
+        "AWS Lambda",
+        "Apache Spark",
+        "Docker",
+        "Kubernetes",
+        "NoSQL",
+        "Protocol Buffers",
+        "Python",
+        "REST API",
+        "SQL",
+        "Thrift",
+        "gRPC"
+      ],
+      "predicted": [
+        "AWS",
+        "AWS Lambda",
+        "Docker",
+        "Kubernetes",
+        "LangChain",
+        "Large Language Models",
+        "Machine Learning",
+        "PySpark",
+        "Python",
+        "RAG",
+        "REST APIs",
+        "gRPC"
+      ],
+      "issues": [
+        {
+          "category": "naming",
+          "expected": "Apache Spark",
+          "predicted": "PySpark"
+        },
+        {
+          "category": "naming",
+          "expected": "REST API",
+          "predicted": "REST APIs"
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "NoSQL",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Protocol Buffers",
+          "predicted": ""
+        },
+        {
+          "category": "genuine miss",
+          "expected": "SQL",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Thrift",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "AWS"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "LangChain"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Large Language Models"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Machine Learning"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "RAG"
+        }
+      ]
+    },
+    {
+      "posting_id": "019-5127144008",
+      "company": "TrueFoundry",
+      "title": "Frontend Intern",
+      "split": "held_out_014_026",
+      "expected": [
+        "CSS",
+        "Git",
+        "GitHub",
+        "HTML",
+        "JavaScript",
+        "Next.js",
+        "REST API",
+        "React",
+        "Tailwind CSS",
+        "TypeScript"
+      ],
+      "predicted": [
+        "CSS",
+        "Git",
+        "HTML",
+        "JavaScript",
+        "Kubernetes",
+        "Large Language Models",
+        "Machine Learning",
+        "Next.js",
+        "REST APIs",
+        "React",
+        "Tailwind CSS",
+        "TypeScript"
+      ],
+      "issues": [
+        {
+          "category": "naming",
+          "expected": "GitHub",
+          "predicted": "Git"
+        },
+        {
+          "category": "naming",
+          "expected": "REST API",
+          "predicted": "REST APIs"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Kubernetes"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Large Language Models"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Machine Learning"
+        }
+      ]
+    },
+    {
+      "posting_id": "020-331526ff-cb2d-4b93-a812-ff37ebb7edc2",
+      "company": "Zeta",
+      "title": "Intern - People Partner",
+      "split": "held_out_014_026",
+      "expected": [],
+      "predicted": [
+        "Next.js"
+      ],
+      "issues": [
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Next.js"
+        }
+      ]
+    },
+    {
+      "posting_id": "021-7266784e-530b-4eb5-a61b-b09557f6e98d",
+      "company": "Drivetrain",
+      "title": "Engineering Intern \u2013 Gen AI for FP&A Platform",
+      "split": "held_out_014_026",
+      "expected": [
+        "Agentic AI",
+        "Data Structures and Algorithms",
+        "Generative AI",
+        "LLM",
+        "RAG",
+        "System Design"
+      ],
+      "predicted": [
+        "Agentic AI",
+        "Communication",
+        "Data Structures & Algorithms",
+        "Generative AI",
+        "Large Language Models",
+        "Machine Learning",
+        "RAG",
+        "System Design"
+      ],
+      "issues": [
+        {
+          "category": "naming",
+          "expected": "Data Structures and Algorithms",
+          "predicted": "Data Structures & Algorithms"
+        },
+        {
+          "category": "naming",
+          "expected": "LLM",
+          "predicted": "Large Language Models"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Machine Learning"
+        }
+      ]
+    },
+    {
+      "posting_id": "022-446d7800-7fc2-4f0a-9a01-53c12c488f5a",
+      "company": "Sprinto",
+      "title": "Field Sales Intern",
+      "split": "held_out_014_026",
+      "expected": [],
+      "predicted": [],
+      "issues": []
+    },
+    {
+      "posting_id": "023-8731177002",
+      "company": "Workato",
+      "title": "Intern, Data Engineering",
+      "split": "held_out_014_026",
+      "expected": [
+        "CI/CD",
+        "Data Modeling",
+        "DevOps",
+        "ELT",
+        "LLM",
+        "SQL",
+        "Snowflake",
+        "dbt"
+      ],
+      "predicted": [
+        "CI/CD",
+        "Communication",
+        "ETL",
+        "KPI Tracking",
+        "Large Language Models",
+        "Next.js",
+        "SQL",
+        "Snowflake",
+        "dbt"
+      ],
+      "issues": [
+        {
+          "category": "naming",
+          "expected": "ELT",
+          "predicted": "ETL"
+        },
+        {
+          "category": "naming",
+          "expected": "LLM",
+          "predicted": "Large Language Models"
+        },
+        {
+          "category": "genuine miss",
+          "expected": "Data Modeling",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "DevOps",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "KPI Tracking"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Next.js"
+        }
+      ]
+    },
+    {
+      "posting_id": "024-8971856002",
+      "company": "Workato",
+      "title": "Intern, Product Management",
+      "split": "held_out_014_026",
+      "expected": [
+        "AI Agents",
+        "Figma",
+        "Prompt Engineering",
+        "Prototyping",
+        "User Research"
+      ],
+      "predicted": [
+        "Figma",
+        "Git",
+        "Large Language Models",
+        "Next.js",
+        "Product Management",
+        "User Research"
+      ],
+      "issues": [
+        {
+          "category": "vocabulary gap",
+          "expected": "AI Agents",
+          "predicted": ""
+        },
+        {
+          "category": "genuine miss",
+          "expected": "Prompt Engineering",
+          "predicted": ""
+        },
+        {
+          "category": "genuine miss",
+          "expected": "Prototyping",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Git"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Large Language Models"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Next.js"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Product Management"
+        }
+      ]
+    },
+    {
+      "posting_id": "025-8938828002",
+      "company": "Workato",
+      "title": "Intern, Product Management",
+      "split": "held_out_014_026",
+      "expected": [
+        "Automation",
+        "CSS",
+        "Copywriting",
+        "HTML",
+        "JavaScript",
+        "SQL",
+        "UI/UX Design"
+      ],
+      "predicted": [
+        "CSS",
+        "Communication",
+        "HTML",
+        "JavaScript",
+        "Next.js",
+        "Product Management",
+        "SQL"
+      ],
+      "issues": [
+        {
+          "category": "vocabulary gap",
+          "expected": "Automation",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "Copywriting",
+          "predicted": ""
+        },
+        {
+          "category": "vocabulary gap",
+          "expected": "UI/UX Design",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Next.js"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Product Management"
+        }
+      ]
+    },
+    {
+      "posting_id": "026-8952408002",
+      "company": "Workato",
+      "title": "Intern, Product Management",
+      "split": "held_out_014_026",
+      "expected": [
+        "Amazon S3",
+        "Data Modeling",
+        "ELT",
+        "ETL",
+        "SQL",
+        "SQL Server",
+        "Snowflake"
+      ],
+      "predicted": [
+        "Amazon S3",
+        "Communication",
+        "Data Modeling",
+        "ETL",
+        "Next.js",
+        "Product Management",
+        "SQL",
+        "Snowflake"
+      ],
+      "issues": [
+        {
+          "category": "vocabulary gap",
+          "expected": "SQL Server",
+          "predicted": ""
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Communication"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Next.js"
+        },
+        {
+          "category": "false positive",
+          "expected": "",
+          "predicted": "Product Management"
+        }
+      ]
+    }
+  ]
+}

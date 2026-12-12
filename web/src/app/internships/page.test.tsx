@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createTrackerCardFromInternship,
+  EvidenceResponse,
+  getInternshipEvidence,
   Internship,
   listInternships,
   TrackerCard,
@@ -11,6 +13,7 @@ import InternshipsPage from "./page";
 
 vi.mock("@/lib/api", () => ({
   createTrackerCardFromInternship: vi.fn(),
+  getInternshipEvidence: vi.fn(),
   listInternships: vi.fn(),
   updateInternshipAction: vi.fn(),
 }));
@@ -46,7 +49,29 @@ const posting: Internship = {
 describe("InternshipsPage", () => {
   beforeEach(() => {
     vi.mocked(createTrackerCardFromInternship).mockReset();
+    vi.mocked(getInternshipEvidence).mockReset();
     vi.mocked(listInternships).mockResolvedValue([posting]);
+    vi.mocked(getInternshipEvidence).mockResolvedValue({
+      internship_id: posting.id,
+      resume_id: "resume-1",
+      strategy: "hybrid",
+      requirements: [
+        {
+          requirement: "Python service development",
+          posting_source_chunk_id: "posting-chunk-1",
+          evidence: [
+            {
+              source_chunk_id: "resume-chunk-1",
+              evidence_item_id: "evidence-1",
+              source: "Backend resume",
+              section_label: "Project: API",
+              text: "Built production APIs in Python.",
+              score: 0.87,
+            },
+          ],
+        },
+      ],
+    } satisfies EvidenceResponse);
     vi.mocked(updateInternshipAction).mockResolvedValue({
       saved: true,
       hidden: false,
@@ -96,5 +121,16 @@ describe("InternshipsPage", () => {
       expect(createTrackerCardFromInternship).toHaveBeenCalledWith(posting.id, "Applied");
     });
     expect(await screen.findByRole("button", { name: "In tracker: Applied" })).toBeDisabled();
+  });
+
+  it("shows extractive resume evidence with source chunk citations", async () => {
+    render(<InternshipsPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Show resume evidence" }));
+
+    expect(await screen.findByText("Requirement: Python service development")).toBeInTheDocument();
+    expect(screen.getByText("Built production APIs in Python.")).toBeInTheDocument();
+    expect(screen.getByText(/Citation resume-chunk-1/)).toBeInTheDocument();
+    expect(getInternshipEvidence).toHaveBeenCalledWith("internship-1", "hybrid");
   });
 });

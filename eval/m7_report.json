@@ -1,0 +1,25 @@
+{
+  "labels_file": "m7_labels.csv",
+  "runs_file": "m7_runs.csv",
+  "judgment_rows": 0,
+  "queries": 0,
+  "strategies": [
+    "keyword",
+    "dense",
+    "hybrid"
+  ],
+  "metrics": {
+    "train": {
+      "queries": 0,
+      "relevant_judgments": 0,
+      "enough_labels_for_conclusion": false,
+      "metrics_by_source_and_strategy": {}
+    },
+    "held_out": {
+      "queries": 0,
+      "relevant_judgments": 0,
+      "enough_labels_for_conclusion": false,
+      "metrics_by_source_and_strategy": {}
+    }
+  }
+}

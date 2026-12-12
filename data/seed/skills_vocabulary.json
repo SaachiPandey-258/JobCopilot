@@ -1060,7 +1060,10 @@
   },
   {
     "name": "Test Automation",
-    "aliases": []
+    "aliases": [
+      "automated test scripts",
+      "automation testing"
+    ]
   },
   {
     "name": "API Testing",
@@ -1097,7 +1100,9 @@
   {
     "name": "Penetration Testing",
     "aliases": [
-      "pentesting"
+      "pentesting",
+      "penetration test",
+      "penetration tests"
     ]
   },
   {
@@ -1820,5 +1825,52 @@
   {
     "name": "Flyway",
     "aliases": []
+  },
+  {
+    "name": "Cybersecurity",
+    "aliases": [
+      "cyber security"
+    ]
+  },
+  {
+    "name": "OSINT",
+    "aliases": [
+      "open-source intelligence",
+      "open source intelligence"
+    ]
+  },
+  {
+    "name": "Threat Intelligence",
+    "aliases": []
+  },
+  {
+    "name": "OSCP",
+    "aliases": []
+  },
+  {
+    "name": "Red Teaming",
+    "aliases": []
+  },
+  {
+    "name": "Agentic AI",
+    "aliases": []
+  },
+  {
+    "name": "Generative AI",
+    "aliases": [
+      "gen ai"
+    ]
+  },
+  {
+    "name": "Manual Testing",
+    "aliases": [
+      "manual and automated"
+    ]
+  },
+  {
+    "name": "Software Testing",
+    "aliases": [
+      "software-testing"
+    ]
   }
 ]
