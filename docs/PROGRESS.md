@@ -12,7 +12,8 @@
 - [x] API verification is green: Ruff, mypy (41 source files), and pytest (22 tests passed).
 - [x] Web verification is green: ESLint, TypeScript, 4 Vitest tests, and Next.js build.
 - [x] Added root `make check` and separate `make e2e` targets; documented local uv/PostgreSQL/check usage in README.
-- [ ] Run Playwright e2e locally and push the remediation commit.
+- [x] Installed Playwright Chromium and passed both local e2e tests.
+- [ ] Push the remediation commits and confirm GitHub Actions.
 - [ ] Confirm GitHub Actions API, web, and e2e jobs are green.
 - [ ] Re-create milestone tags only on the verified commit.
 
